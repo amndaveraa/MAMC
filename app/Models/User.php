@@ -18,6 +18,22 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
+     * Check whether the user is a Developer.
+     */
+    public function isDeveloper(): bool
+    {
+        return $this->role === 'developer';
+    }
+
+    /**
+     * Check whether the user is a CODL Admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
