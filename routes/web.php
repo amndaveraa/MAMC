@@ -1,7 +1,49 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Developer\DashboardController as DeveloperDashboardController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('login');
+});
+
+Route::middleware('auth')->group(function () {
+
+    // Redirect users to their respective dashboards.
+    Route::get('/dashboard', function () {
+        $user = auth()->user();
+
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->isDeveloper()) {
+            return redirect()->route('developer.dashboard');
+        }
+
+        abort(403, 'Unknown user role.');
+    })->name('dashboard');
+
+    // Developer routes
+    Route::middleware('role:developer')
+        ->prefix('developer')
+        ->name('developer.')
+        ->group(function () {
+            Route::get(
+                '/dashboard',
+                [DeveloperDashboardController::class, 'index']
+            )->name('dashboard');
+        });
+
+    // CODL Admin routes
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+            Route::get(
+                '/dashboard',
+                [AdminDashboardController::class, 'index']
+            )->name('dashboard');
+        });
 });
