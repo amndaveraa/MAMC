@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -31,6 +32,36 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Get the applications owned by the Developer.
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Get the application versions created by the user.
+     */
+    public function applicationVersions(): HasMany
+    {
+        return $this->hasMany(
+            ApplicationVersion::class,
+            'created_by'
+        );
+    }
+
+    /**
+     * Get the application status changes performed by the user.
+     */
+    public function applicationStatusChanges(): HasMany
+    {
+        return $this->hasMany(
+            ApplicationStatusHistory::class,
+            'changed_by'
+        );
     }
 
     /**
