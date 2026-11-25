@@ -5,8 +5,8 @@ use App\Http\Controllers\Developer\DashboardController as DeveloperDashboardCont
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 
 Route::get('/', function () {
-    return redirect()->route('login');
-});
+    return view('welcome');
+})->name('home');
 
 Route::middleware('auth')->group(function () {
 
