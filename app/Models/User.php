@@ -76,4 +76,27 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+        /**
+     * Get academic and technical reviews
+     * conducted by this user.
+     */
+    public function academicTechnicalReviews(): HasMany
+    {
+        return $this->hasMany(
+            AcademicTechnicalReview::class,
+            'reviewed_by'
+        );
+    }
+
+        /**
+     * Get document endorsements recorded by this user.
+     */
+    public function recordedDocumentEndorsements(): HasMany
+    {
+        return $this->hasMany(
+            DocumentEndorsement::class,
+            'recorded_by'
+        );
+    }
 }
