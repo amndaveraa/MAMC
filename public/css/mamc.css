@@ -1,0 +1,1099 @@
+
+/* =========================================
+   MAMC Global Variables
+   ========================================= */
+
+:root {
+    --mamc-primary: #214a85;
+    --mamc-sidebar: #173762;
+    --mamc-dark: #122b4d;
+    --mamc-gold: #e8c77e;
+    --mamc-background: #f3f6fb;
+    --mamc-white: #ffffff;
+    --mamc-text: #243247;
+    --mamc-muted: #64748b;
+    --mamc-border: #dce3ed;
+
+    --mamc-umc: #2563eb;
+    --mamc-samc: #059669;
+    --mamc-mce: #d97706;
+
+    --sidebar-width: 260px;
+    --header-height: 72px;
+}
+
+
+/* =========================================
+   Global Styles
+   ========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--mamc-background);
+    color: var(--mamc-text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+}
+
+a {
+    text-decoration: none;
+}
+
+.mamc-wrapper {
+    min-height: 100vh;
+}
+
+
+/* =========================================
+   Sidebar
+   ========================================= */
+
+.mamc-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--mamc-sidebar);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    z-index: 1040;
+    transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 25px 20px;
+    color: white;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--mamc-gold);
+    color: var(--mamc-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.brand-name {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.brand-subtitle {
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.sidebar-navigation {
+    padding: 22px 12px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.sidebar-section-title {
+    padding: 0 12px;
+    margin-bottom: 12px;
+    color: #a9bcd5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 12px 14px;
+    margin-bottom: 5px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #dbe5f2;
+    font-size: 14px;
+    text-align: left;
+    transition: background 0.2s ease;
+}
+
+.sidebar-link i {
+    font-size: 18px;
+    width: 22px;
+    text-align: center;
+}
+
+.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: white;
+}
+
+.sidebar-link.active {
+    background: var(--mamc-primary);
+    color: white;
+    font-weight: 600;
+    box-shadow: inset 3px 0 var(--mamc-gold);
+}
+
+.sidebar-link.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.sidebar-footer {
+    padding: 15px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-logout:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fecaca;
+}
+
+
+/* =========================================
+   Main Layout
+   ========================================= */
+
+.mamc-main {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mamc-header {
+    min-height: var(--header-height);
+    background: white;
+    border-bottom: 1px solid var(--mamc-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 28px;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.header-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.header-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.user-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #e3edfc;
+    color: var(--mamc-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.user-name {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.user-role {
+    font-size: 12px;
+    color: var(--mamc-muted);
+}
+
+.mamc-content {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+.mamc-footer {
+    padding: 20px 30px;
+    color: var(--mamc-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--mamc-border);
+}
+
+
+/* =========================================
+   Page Headings
+   ========================================= */
+
+.page-heading {
+    margin-bottom: 28px;
+}
+
+.page-heading h1 {
+    color: var(--mamc-dark);
+    font-size: 27px;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+
+.page-heading p {
+    color: var(--mamc-muted);
+    margin-bottom: 0;
+}
+
+.section-title {
+    color: var(--mamc-dark);
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+
+/* =========================================
+   Breadcrumb Navigation
+   ========================================= */
+
+.breadcrumb {
+    font-size: 13px;
+}
+
+.breadcrumb-item a {
+    color: var(--mamc-primary);
+}
+
+.breadcrumb-item a:hover {
+    text-decoration: underline;
+}
+
+.breadcrumb-item.active {
+    color: var(--mamc-muted);
+}
+
+
+/* =========================================
+   Dashboard Cards
+   ========================================= */
+
+.mamc-card {
+    background: white;
+    border: 1px solid var(--mamc-border);
+    border-radius: 12px;
+    padding: 22px;
+    height: 100%;
+    box-shadow: 0 2px 8px rgba(18, 43, 77, 0.035);
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+}
+
+.icon-blue {
+    background: #e8effc;
+    color: #214a85;
+}
+
+.icon-orange {
+    background: #fff2dc;
+    color: #b45309;
+}
+
+.icon-green {
+    background: #dcfce7;
+    color: #047857;
+}
+
+.icon-red {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.stat-label {
+    color: var(--mamc-muted);
+    font-size: 13px;
+}
+
+.stat-value {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--mamc-dark);
+}
+
+
+/* =========================================
+   Micro-Credential Category Cards
+   ========================================= */
+
+.category-card {
+    --category-color: var(--mamc-primary);
+
+    border-top: 4px solid var(--category-color);
+    display: flex;
+    flex-direction: column;
+}
+
+.category-umc {
+    --category-color: var(--mamc-umc);
+}
+
+.category-samc {
+    --category-color: var(--mamc-samc);
+}
+
+.category-mce {
+    --category-color: var(--mamc-mce);
+}
+
+.category-code {
+    color: var(--category-color);
+    font-size: 25px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.category-name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.category-description {
+    color: var(--mamc-muted);
+    font-size: 13px;
+    line-height: 1.7;
+    flex: 1;
+}
+
+.btn-category {
+    background: var(--category-color);
+    border: 1px solid var(--category-color);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+.btn-category:hover,
+.btn-category:focus-visible {
+    background: var(--category-color);
+    border-color: var(--category-color);
+    color: white;
+    filter: brightness(0.90);
+}
+
+.btn-category:disabled {
+    background: var(--category-color);
+    border-color: var(--category-color);
+    color: white;
+    opacity: 0.65;
+}
+
+
+/* =========================================
+   Category Selection Page
+   ========================================= */
+
+.category-selection-card {
+    min-height: 300px;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.category-selection-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(18, 43, 77, 0.09);
+}
+
+.category-selection-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background: color-mix(
+        in srgb,
+        var(--category-color) 12%,
+        white
+    );
+    color: var(--category-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+
+/* =========================================
+   Tables
+   ========================================= */
+
+.mamc-table {
+    margin-bottom: 0;
+}
+
+.mamc-table thead th {
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 13px 15px;
+    white-space: nowrap;
+}
+
+.mamc-table td {
+    padding: 15px;
+    vertical-align: middle;
+}
+
+
+/* =========================================
+   Empty States
+   ========================================= */
+
+.empty-state {
+    padding: 40px 15px;
+    text-align: center;
+    color: var(--mamc-muted);
+}
+
+.empty-state i {
+    display: block;
+    font-size: 38px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+}
+
+.empty-state h6 {
+    color: var(--mamc-text);
+    font-weight: 600;
+}
+
+.empty-state p {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+
+/* =========================================
+   Application Category Banner
+   ========================================= */
+
+.application-category-banner {
+    --application-category-color: var(--mamc-primary);
+
+    padding: 16px 20px;
+    border-radius: 8px;
+    background: color-mix(
+        in srgb,
+        var(--application-category-color) 9%,
+        white
+    );
+}
+
+.application-category-banner.category-umc {
+    --application-category-color: var(--mamc-umc);
+}
+
+.application-category-banner.category-samc {
+    --application-category-color: var(--mamc-samc);
+}
+
+.application-category-banner.category-mce {
+    --application-category-color: var(--mamc-mce);
+}
+
+.application-category-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mamc-sidebar);
+    margin: 0 0 4px;
+}
+
+.application-category-status {
+    font-size: 13px;
+    color: var(--mamc-muted);
+    margin-bottom: 0;
+}
+
+
+/* =========================================
+   Application Navigation Tabs
+   ========================================= */
+
+.application-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    background: var(--mamc-white);
+    border: 1px solid var(--mamc-border);
+    border-radius: 10px;
+    overflow-x: auto;
+}
+
+.application-tab {
+    flex: 1 0 0;
+    min-width: 110px;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mamc-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    transition: background-color 0.2s ease,
+                color 0.2s ease;
+}
+
+.application-tab.active {
+    background: var(--mamc-primary);
+    color: var(--mamc-white);
+    font-weight: 600;
+}
+
+.application-tab:not(.active):not(:disabled):hover {
+    background: #f1f5f9;
+    color: var(--mamc-primary);
+}
+
+.application-tab:disabled {
+    color: var(--mamc-muted);
+    opacity: 1;
+    cursor: default;
+}
+
+.application-tab:focus-visible {
+    outline: 2px solid var(--mamc-primary);
+    outline-offset: 2px;
+}
+
+
+/* =========================================
+   Application Form Container
+   ========================================= */
+
+.application-form-card {
+    height: auto;
+    padding: 26px;
+    background: var(--mamc-white);
+    border: 1px solid var(--mamc-border);
+    border-radius: 12px;
+}
+
+.application-form-card .section-title {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--mamc-sidebar);
+}
+
+.form-section-heading {
+    margin-bottom: 16px;
+}
+
+.form-section-heading p {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   Required Fields
+   ========================================= */
+
+.required-mark {
+    color: #dc2626 !important;
+    font-weight: 600;
+}
+
+.required-note {
+    color: var(--mamc-muted);
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+
+/* =========================================
+   Form Labels
+   ========================================= */
+
+.application-form-card .form-label {
+    color: var(--mamc-text);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+
+/* =========================================
+   Form Inputs and Dropdowns
+   ========================================= */
+
+.application-form-card .form-control,
+.application-form-card .form-select {
+    min-height: 44px;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background-color: var(--mamc-white);
+    color: var(--mamc-text);
+    font-size: 14px;
+}
+
+.application-form-card .form-select {
+    padding-right: 36px;
+}
+
+.application-form-card .form-control:focus,
+.application-form-card .form-select:focus {
+    border-color: var(--mamc-primary);
+    box-shadow: 0 0 0 3px rgba(33, 74, 133, 0.10);
+}
+
+.application-form-card .form-control[readonly] {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.application-form-card textarea {
+    resize: vertical;
+}
+
+
+/* =========================================
+   Placeholder Text
+   ========================================= */
+
+.application-form-card .form-control::placeholder {
+    color: #64748b;
+    opacity: 0.65;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.application-form-card .form-select:invalid {
+    color: #94a3b8;
+}
+
+.application-form-card .form-select option {
+    color: var(--mamc-text);
+}
+
+
+/* =========================================
+   Small Explanatory Notes
+   ========================================= */
+
+.application-form-card .form-text {
+    color: #dc2626 !important;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin-top: 6px;
+}
+
+
+/* =========================================
+   Input Groups
+   ========================================= */
+
+.application-form-card .input-group-text {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+    font-size: 13px;
+}
+
+
+/* =========================================
+   Application Form Actions
+   ========================================= */
+
+.application-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 22px;
+    margin-top: 26px;
+    border-top: 1px solid var(--mamc-border);
+}
+
+.application-form-actions .btn {
+    min-width: 100px;
+    padding: 9px 18px;
+    font-size: 14px;
+    border-radius: 6px;
+}
+
+
+/* =========================================
+   Primary Action Button
+   ========================================= */
+
+.btn-mamc-primary {
+    background: var(--mamc-primary);
+    border: 1px solid var(--mamc-primary);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 7px;
+}
+
+.btn-mamc-primary:hover,
+.btn-mamc-primary:focus-visible {
+    background: var(--mamc-dark);
+    border-color: var(--mamc-dark);
+    color: white;
+}
+
+
+/* =========================================
+   Mobile Navigation
+   ========================================= */
+
+.sidebar-toggle {
+    display: none;
+    border: 1px solid var(--mamc-border);
+    background: white;
+    color: var(--mamc-primary);
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 21px;
+}
+
+.sidebar-overlay {
+    display: none;
+}
+
+
+/* =========================================
+   Responsive Layout - Tablets
+   ========================================= */
+
+@media (max-width: 991.98px) {
+
+    .mamc-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .mamc-main {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        display: inline-flex;
+    }
+
+    .sidebar-open .mamc-sidebar {
+        transform: translateX(0);
+    }
+
+    .sidebar-open .sidebar-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        border: 0;
+        background: rgba(15, 23, 42, 0.5);
+        z-index: 1035;
+    }
+
+    .sidebar-open {
+        overflow: hidden;
+    }
+
+    .mamc-content {
+        padding: 22px;
+    }
+
+}
+
+
+/* =========================================
+   Responsive Layout - Small Tablets
+   ========================================= */
+
+@media (max-width: 767.98px) {
+
+    .application-form-card {
+        padding: 20px;
+    }
+
+    .application-tab {
+        min-width: 120px;
+        font-size: 13px;
+        padding: 10px 12px;
+    }
+
+    .application-category-title {
+        font-size: 14px;
+    }
+
+}
+
+
+/* =========================================
+   Responsive Layout - Mobile Phones
+   ========================================= */
+
+@media (max-width: 575.98px) {
+
+    .mamc-header {
+        padding: 12px 15px;
+    }
+
+    .mamc-content {
+        padding: 18px 15px;
+    }
+
+    .page-heading h1 {
+        font-size: 22px;
+    }
+
+    .header-title {
+        font-size: 16px;
+    }
+
+    .header-user-details {
+        display: none;
+    }
+
+    .mamc-card {
+        padding: 18px;
+    }
+
+    .mamc-footer {
+        padding: 18px 15px;
+    }
+
+    .application-form-card {
+        padding: 16px;
+    }
+
+    .application-form-card .section-title {
+        font-size: 19px;
+    }
+
+    .application-category-banner {
+        padding: 14px 16px;
+    }
+
+    .application-form-actions {
+        justify-content: flex-end;
+    }
+
+}
+
+
+/* =========================================
+   Reduced Motion Accessibility
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .mamc-sidebar,
+    .sidebar-link,
+    .application-tab,
+    .category-selection-card {
+        transition: none;
+    }
+
+    .category-selection-card:hover {
+        transform: none;
+    }
+
+    /* Proposal Status Colours */
+
+.proposal-status-new {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.proposal-status-revision {
+    color: #d97706;
+    font-weight: 600;
+}
+
+/* =========================================
+   Application Section Visibility
+   ========================================= */
+
+.application-form-card[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================
+   Learning Design Components
+   ========================================= */
+
+.learning-component-title {
+    color: #173762;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.learning-component-description {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.learning-outcome-count {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+
+/* =========================================
+   Learning Outcomes Container
+   ========================================= */
+
+.learning-outcomes-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.learning-outcome-item {
+    background: #f8fafc;
+    border: 1px solid #dce3ed;
+    border-radius: 9px;
+    padding: 20px;
+}
+
+.learning-outcome-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.learning-outcome-code {
+    color: #214a85;
+    background: #e8effc;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.learning-outcome-item textarea {
+    min-height: 100px;
+}
+
+
+/* =========================================
+   Add Learning Outcome Button
+   ========================================= */
+
+.btn-add-outcome {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #214a85;
+    border-radius: 7px;
+    color: #214a85;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.btn-add-outcome:hover,
+.btn-add-outcome:focus-visible {
+    background: #214a85;
+    border-color: #214a85;
+    color: #ffffff;
+}
+
+
+/* =========================================
+   Remove Learning Outcome Button
+   ========================================= */
+
+.btn-remove-outcome {
+    background: transparent;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    color: #dc2626;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.btn-remove-outcome:hover:not(:disabled),
+.btn-remove-outcome:focus-visible:not(:disabled) {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #b91c1c;
+}
+
+.btn-remove-outcome:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   Responsive Learning Design
+   ========================================= */
+
+@media (max-width: 575.98px) {
+
+    .learning-outcome-item {
+        padding: 15px;
+    }
+
+    .learning-component-title {
+        font-size: 16px;
+    }
+
+    .btn-add-outcome {
+        width: 100%;
+    }
+
+}
+
+}

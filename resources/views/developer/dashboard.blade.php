@@ -1,89 +1,217 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Developer Dashboard | MAMC</title>
+@extends('layouts.app')
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+@section('title', 'Developer Dashboard')
+@section('page-title', 'Dashboard')
 
-<nav class="navbar navbar-dark" style="background:#214a85;">
-    <div class="container">
-        <span class="navbar-brand fw-bold">MAMC</span>
+@section('content')
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="btn btn-outline-light btn-sm">
-                Logout
-            </button>
-        </form>
-    </div>
-</nav>
+<div class="page-heading">
 
-<div class="container py-5">
+    <h1>Welcome, {{ auth()->user()->name }}!</h1>
 
-    <h2 class="fw-bold">Developer Dashboard</h2>
-
-    <p class="text-muted">
-        Welcome, {{ auth()->user()->name }}!
+    <p>
+        Manage and track your Micro-Credential applications.
     </p>
-
-    <div class="row g-4 mt-3">
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h5>My Applications</h5>
-                    <h2>0</h2>
-                    <p class="text-muted mb-0">
-                        Total submitted applications
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h5>Pending Applications</h5>
-                    <h2>0</h2>
-                    <p class="text-muted mb-0">
-                        Awaiting CODL review
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h5>Approved Applications</h5>
-                    <h2>0</h2>
-                    <p class="text-muted mb-0">
-                        Successfully approved
-                    </p>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="card shadow-sm border-0 mt-4">
-        <div class="card-body">
-            <h5>Micro-Credential Applications</h5>
-            <p class="text-muted">
-                Create and manage your micro-credential proposals.
-            </p>
-
-            <button class="btn btn-primary" disabled>
-                New Application (Coming Soon)
-            </button>
-        </div>
-    </div>
 
 </div>
 
-</body>
-</html>
+<!-- Application Statistics -->
+
+<div class="row g-4 mb-4">
+
+    @php
+        $statistics = [
+            [
+                'label' => 'Total Applications',
+                'value' => 0,
+                'icon' => 'bi-files',
+                'colour' => 'icon-blue',
+            ],
+            [
+                'label' => 'Pending Review',
+                'value' => 0,
+                'icon' => 'bi-hourglass-split',
+                'colour' => 'icon-orange',
+            ],
+            [
+                'label' => 'Approved',
+                'value' => 0,
+                'icon' => 'bi-check-circle',
+                'colour' => 'icon-green',
+            ],
+            [
+                'label' => 'Rejected',
+                'value' => 0,
+                'icon' => 'bi-x-circle',
+                'colour' => 'icon-red',
+            ],
+        ];
+    @endphp
+
+    @foreach ($statistics as $stat)
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+            <div class="mamc-card stat-card">
+
+                <div class="stat-icon {{ $stat['colour'] }}">
+                    <i class="bi {{ $stat['icon'] }}"></i>
+                </div>
+
+                <div class="stat-label">
+                    {{ $stat['label'] }}
+                </div>
+
+                <div class="stat-value">
+                    {{ $stat['value'] }}
+                </div>
+
+            </div>
+
+        </div>
+
+    @endforeach
+
+</div>
+
+<!-- Micro-Credential Categories -->
+
+<section class="mb-4">
+
+    <h2 class="section-title">
+        Create New Application
+    </h2>
+
+    <div class="row g-4">
+
+        @php
+            $categories = [
+                [
+                    'code' => 'UMC',
+                    'name' => 'Unbundled Micro-Credential',
+                    'description' =>
+                        'Develop a Micro-Credential derived from an existing credit-bearing UTeM course.',
+                    'class' => 'category-umc',
+                ],
+                [
+                    'code' => 'SAMC',
+                    'name' => 'Stand-alone Micro-Credential',
+                    'description' =>
+                        'Develop an independent Micro-Credential addressing specific knowledge and competencies.',
+                    'class' => 'category-samc',
+                ],
+                [
+                    'code' => 'MCE',
+                    'name' => 'Executive Micro-Credential',
+                    'description' =>
+                        'Develop short-term professional development and industry-focused learning programmes.',
+                    'class' => 'category-mce',
+                ],
+            ];
+        @endphp
+
+        @foreach ($categories as $category)
+
+            <div class="col-12 col-lg-4">
+
+                <div class="mamc-card category-card
+                            {{ $category['class'] }}">
+
+                    <div class="category-code">
+                        {{ $category['code'] }}
+                    </div>
+
+                    <h3 class="category-name">
+                        {{ $category['name'] }}
+                    </h3>
+
+                    <p class="category-description">
+                        {{ $category['description'] }}
+                    </p>
+
+                    <a href="{{ route(
+    'developer.applications.create',
+    ['category' => strtolower($category['code'])]
+) }}"
+   class="btn btn-category w-100 mt-3">
+
+    <i class="bi bi-plus-circle me-2"></i>
+
+    Apply Now
+
+</a>
+
+                </div>
+
+            </div>
+
+        @endforeach
+
+    </div>
+
+</section>
+
+<!-- Recent Applications -->
+
+<section class="mamc-card">
+
+    <div class="d-flex justify-content-between
+                align-items-center mb-3">
+
+        <h2 class="section-title mb-0">
+            Recent Applications
+        </h2>
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                disabled>
+
+            View All
+
+        </button>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table mamc-table">
+
+            <thead>
+                <tr>
+                    <th>Reference Number</th>
+                    <th>Application Title</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Last Updated</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td colspan="6">
+
+                        <div class="empty-state">
+
+                            <i class="bi bi-folder2-open"></i>
+
+                            <h6>No applications yet</h6>
+
+                            <p>
+                                Your Micro-Credential applications
+                                will appear here.
+                            </p>
+
+                        </div>
+
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+@endsection

@@ -1,0 +1,468 @@
+/* =========================================
+   Application Section Visibility
+   ========================================= */
+
+.application-form-card[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================
+   Learning Design Main Container
+   ========================================= */
+
+#learningDesignSection {
+    background: #ffffff;
+    border: 1px solid #dce3ed;
+    border-radius: 12px;
+    padding: 26px;
+    height: auto;
+    box-shadow: 0 2px 8px rgba(18, 43, 77, 0.035);
+}
+
+
+/* =========================================
+   Learning Design Heading
+   ========================================= */
+
+#learningDesignSection .form-section-heading {
+    margin-bottom: 18px;
+}
+
+#learningDesignSection .form-section-heading .section-title {
+    color: #173762;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 5px;
+}
+
+#learningDesignSection .form-section-heading p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   Required Field Note
+   ========================================= */
+
+#learningDesignSection .required-note {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+#learningDesignSection .required-mark {
+    color: #dc2626 !important;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   Section Divider
+   ========================================= */
+
+#learningDesignSection hr {
+    border: 0;
+    border-top: 1px solid #dce3ed;
+    opacity: 1;
+    margin-top: 20px !important;
+    margin-bottom: 20px !important;
+}
+
+
+/* =========================================
+   Learning Component Heading
+   ========================================= */
+
+#learningDesignSection .learning-component-title {
+    color: #173762;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 0;
+}
+
+#learningDesignSection .learning-component-description {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 8px;
+}
+
+
+/* =========================================
+   Learning Outcome Counter
+   ========================================= */
+
+#learningDesignSection .learning-outcome-count {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+
+/* =========================================
+   Explanatory Notes
+   ========================================= */
+
+#learningDesignSection .form-text {
+    color: #dc2626 !important;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin-top: 6px;
+}
+
+
+/* =========================================
+   Learning Outcomes Container
+   ========================================= */
+
+#learningOutcomesContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+
+/* =========================================
+   Individual Learning Outcome Card
+   ========================================= */
+
+#learningDesignSection .learning-outcome-item {
+    background: #f8fafc;
+    border: 1px solid #dce3ed;
+    border-radius: 9px;
+    padding: 18px;
+    width: 100%;
+}
+
+
+/* =========================================
+   Learning Outcome Card Header
+   ========================================= */
+
+#learningDesignSection .learning-outcome-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+
+/* =========================================
+   Learning Outcome Code
+   ========================================= */
+
+#learningDesignSection .learning-outcome-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding: 6px 12px;
+    background: #e8effc;
+    color: #214a85;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+
+/* =========================================
+   Learning Outcome Field Label
+   ========================================= */
+
+#learningDesignSection .form-label {
+    display: block;
+    color: #243247;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+
+/* =========================================
+   Learning Outcome Textarea
+   ========================================= */
+
+#learningDesignSection .learning-outcome-item textarea {
+    display: block;
+    width: 100%;
+    min-height: 95px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #243247;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+#learningDesignSection .learning-outcome-item textarea:focus {
+    border-color: #214a85;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(33, 74, 133, 0.10);
+}
+
+
+/* =========================================
+   Placeholder Text
+   ========================================= */
+
+#learningDesignSection textarea::placeholder {
+    color: #64748b;
+    opacity: 0.65;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+
+/* =========================================
+   Remove Learning Outcome Button
+   ========================================= */
+
+#learningDesignSection .btn-remove-outcome {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease;
+}
+
+#learningDesignSection .btn-remove-outcome:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #b91c1c;
+}
+
+#learningDesignSection .btn-remove-outcome:disabled {
+    background: transparent;
+    border-color: #fca5a5;
+    color: #dc2626;
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   Add Learning Outcome Button
+   ========================================= */
+
+#learningDesignSection .btn-add-outcome {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 16px;
+    background: #ffffff;
+    border: 1px solid #214a85;
+    border-radius: 7px;
+    color: #214a85;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    transition: background-color 0.2s ease,
+                color 0.2s ease;
+}
+
+#learningDesignSection .btn-add-outcome:hover {
+    background: #214a85;
+    border-color: #214a85;
+    color: #ffffff;
+}
+
+#learningDesignSection .btn-add-outcome:focus-visible,
+#learningDesignSection .btn-remove-outcome:focus-visible {
+    outline: 2px solid #214a85;
+    outline-offset: 2px;
+}
+
+
+/* =========================================
+   Learning Design Form Actions
+   ========================================= */
+
+#learningDesignSection .application-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    border-top: 1px solid #dce3ed;
+    padding-top: 20px;
+    margin-top: 24px;
+}
+
+#learningDesignSection .application-form-actions .btn {
+    min-width: 100px;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+/* =========================================
+   Responsive Layout
+   ========================================= */
+
+@media (max-width: 767.98px) {
+
+    #learningDesignSection {
+        padding: 20px;
+    }
+
+    #learningDesignSection .learning-outcome-item {
+        padding: 15px;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    #learningDesignSection {
+        padding: 16px;
+    }
+
+    #learningDesignSection .form-section-heading .section-title {
+        font-size: 19px;
+    }
+
+    #learningDesignSection .learning-component-title {
+        font-size: 16px;
+    }
+
+    #learningDesignSection .learning-outcome-item {
+        padding: 12px;
+    }
+
+    #learningDesignSection .btn-add-outcome {
+        width: 100%;
+    }
+
+    #learningDesignSection .learning-outcome-item textarea {
+        min-height: 110px;
+    }
+
+}
+
+
+/* =========================================
+   Reduced Motion Accessibility
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #learningDesignSection .btn-add-outcome,
+    #learningDesignSection .btn-remove-outcome,
+    #learningDesignSection textarea {
+        transition: none;
+    }
+
+/* =========================================
+   Learning Content Component
+   ========================================= */
+
+#learningContentComponent {
+    width: 100%;
+}
+
+
+/* =========================================
+   Learning Topic Container
+   ========================================= */
+
+#learningContentsContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+
+/* =========================================
+   Learning Content Card
+   ========================================= */
+
+#learningDesignSection .learning-content-item {
+    background: #f8fafc;
+    border: 1px solid #dce3ed;
+    border-radius: 9px;
+    padding: 18px;
+    width: 100%;
+}
+
+
+/* =========================================
+   Learning Topic Input
+   ========================================= */
+
+#learningDesignSection .learning-content-item input[type="text"] {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 14px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #243247;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#learningDesignSection .learning-content-item input[type="text"]:focus {
+    border-color: #214a85;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(33, 74, 133, 0.10);
+}
+
+
+/* =========================================
+   Learning Content Placeholder
+   ========================================= */
+
+#learningDesignSection .learning-content-item input::placeholder,
+#learningDesignSection .learning-content-item textarea::placeholder {
+    color: #64748b;
+    opacity: 0.65;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+
+/* =========================================
+   Responsive Learning Content
+   ========================================= */
+
+@media (max-width: 767.98px) {
+
+    #learningDesignSection .learning-content-item {
+        padding: 15px;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    #learningDesignSection .learning-content-item {
+        padding: 12px;
+    }
+
+}
+
+}
