@@ -3,19 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Models\Application;
-use App\Models\ApplicationVersion;
 use App\Models\ApplicationStatusHistory;
+use App\Models\ApplicationVersion;
 use App\Models\Assessment;
-use App\Models\LearningOutcome;
-use App\Models\LearningContent;
-use App\Models\LearningActivity;
+use App\Models\MicroCredentialModule;
 use App\Models\MicroCredentialType;
 use App\Models\User;
-use App\Models\ParentCourse;
-use App\Models\MicroCredentialModule;
-use Illuminate\Console\Command;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -36,9 +32,9 @@ class TestDatabaseIntegrity extends Command
         'application_versions' => 24,
         'application_status_histories' => 9,
         'learning_outcomes' => 7,
-        'learning_contents' => 7,
+        'learning_contents' => 8,
         'learning_activities' => 10,
-        'assessments' => 11,
+        'assessments' => 12,
         'credential_details' => 6,
         'parent_courses' => 11,
         'micro_credential_modules' => 10,
@@ -55,7 +51,6 @@ class TestDatabaseIntegrity extends Command
 
     private array $testResults = [];
 
-
     public function handle(): int
     {
         $this->info('MAMC Database Integrity Testing');
@@ -69,18 +64,43 @@ class TestDatabaseIntegrity extends Command
             return self::FAILURE;
         }
 
-        if (
-            DB::connection()->getDriverName() !== 'mysql'
-            || DB::connection()->getDatabaseName() !== 'mamc'
-        ) {
-            $this->error(
-                'Unexpected database connection. Testing stopped.'
-            );
-
-            return self::FAILURE;
-        }
-
         try {
+            $connection = DB::connection();
+
+            $allowedHosts = [
+                '127.0.0.1',
+                'localhost',
+                '::1',
+            ];
+
+            $host = $connection->getConfig('host');
+
+            if (
+                $connection->getDriverName() !== 'mysql'
+                || $connection->getDatabaseName() !== 'mamc'
+                || ! in_array($host, $allowedHosts, true)
+                || ! empty($connection->getConfig('read'))
+                || ! empty($connection->getConfig('write'))
+                || ! empty($connection->getConfig('unix_socket'))
+            ) {
+                $this->error(
+                    'Unsafe database connection detected. Testing stopped.'
+                );
+
+                $this->warn(
+                    'Database integrity testing requires the local MAMC MySQL database.'
+                );
+
+                return self::FAILURE;
+            }
+
+            $this->info('Local database connection verified.');
+            $this->line('Database host: '.$host);
+            $this->line(
+                'Database name: '.$connection->getDatabaseName()
+            );
+            $this->newLine();
+
             if (! $this->verifyBaseline()) {
                 return self::FAILURE;
             }
@@ -91,13 +111,13 @@ class TestDatabaseIntegrity extends Command
                 }
             }
 
-                        if ($this->option('learning')) {
+            if ($this->option('learning')) {
                 if (! $this->testLearningComponents()) {
                     return self::FAILURE;
                 }
             }
 
-                        if ($this->option('assessments')) {
+            if ($this->option('assessments')) {
                 if (! $this->testAssessments()) {
                     return self::FAILURE;
                 }
@@ -321,9 +341,9 @@ class TestDatabaseIntegrity extends Command
             true
         );
 
-        $reference = 'TEST-UMC-' . Str::uuid()->toString();
+        $reference = 'TEST-UMC-'.Str::uuid()->toString();
 
-        $documentNumber = 'TEST-DOC-' . Str::uuid()->toString();
+        $documentNumber = 'TEST-DOC-'.Str::uuid()->toString();
 
         $connection->beginTransaction();
 
@@ -699,8 +719,7 @@ class TestDatabaseIntegrity extends Command
             $this->check(
                 'Nested version relationships load successfully',
                 $loadedApplication->versions->every(
-                    fn ($version) =>
-                        $version->relationLoaded('creator')
+                    fn ($version) => $version->relationLoaded('creator')
                         && $version->relationLoaded('statusHistories')
                 )
             );
@@ -859,720 +878,693 @@ class TestDatabaseIntegrity extends Command
         return true;
     }
 
+    private function testLearningComponents(): bool
+    {
+        $this->newLine();
 
-private function testLearningComponents(): bool
-{
-    $this->newLine();
-
-    $this->info(
-        'Learning Outcomes, Content and Activities Testing'
-    );
-
-    $this->testResults = [];
-
-    $developer = User::where('role', 'developer')
-        ->orderBy('id')
-        ->firstOrFail();
-
-    $type = MicroCredentialType::where('code', 'UMC')
-        ->where('is_active', true)
-        ->firstOrFail();
-
-    $this->check(
-        'Developer account available',
-        $developer->isDeveloper()
-    );
-
-    $this->check(
-        'Active UMC category available',
-        $type->code === 'UMC' && $type->is_active
-    );
-
-    $before = $this->captureRecordCounts();
-
-    $connection = DB::connection();
-
-    if ($connection->transactionLevel() !== 0) {
-        throw new RuntimeException(
-            'An existing database transaction was detected.'
+        $this->info(
+            'Learning Outcomes, Content and Activities Testing'
         );
-    }
 
-    $tables = array_merge(
-        ['users'],
-        array_keys(self::EXPECTED_TABLES)
-    );
+        $this->testResults = [];
 
-    foreach ($tables as $table) {
-        $engine = DB::table('information_schema.TABLES')
-            ->where(
-                'TABLE_SCHEMA',
-                $connection->getDatabaseName()
-            )
-            ->where('TABLE_NAME', $table)
-            ->value('ENGINE');
+        $developer = User::where('role', 'developer')
+            ->orderBy('id')
+            ->firstOrFail();
 
-        if (strtoupper((string) $engine) !== 'INNODB') {
+        $type = MicroCredentialType::where('code', 'UMC')
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $this->check(
+            'Developer account available',
+            $developer->isDeveloper()
+        );
+
+        $this->check(
+            'Active UMC category available',
+            $type->code === 'UMC' && $type->is_active
+        );
+
+        $before = $this->captureRecordCounts();
+
+        $connection = DB::connection();
+
+        if ($connection->transactionLevel() !== 0) {
             throw new RuntimeException(
-                "Unexpected table engine: {$table}"
+                'An existing database transaction was detected.'
             );
         }
-    }
 
-    $this->check(
-        'All test tables use InnoDB',
-        true
-    );
-
-    $reference = 'TEST-UMC-' . Str::uuid()->toString();
-
-    $documentNumber = 'TEST-DOC-' . Str::uuid()->toString();
-
-    $connection->beginTransaction();
-
-    $this->info('Database transaction started.');
-
-    try {
-        /*
-        |--------------------------------------------------------------------------
-        | Test 1: Create Temporary Application
-        |--------------------------------------------------------------------------
-        */
-
-        $application = new Application;
-
-        $application->user_id = $developer->id;
-        $application->micro_credential_type_id = $type->id;
-        $application->application_number = $reference;
-        $application->status = 'draft';
-
-        $application->saveOrFail();
-
-        $this->check(
-            'Temporary application created',
-            $application->exists
+        $tables = array_merge(
+            ['users'],
+            array_keys(self::EXPECTED_TABLES)
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Test 2: Create Application Version
-        |--------------------------------------------------------------------------
-        */
-
-        $version = new ApplicationVersion;
-
-        $version->application_id = $application->id;
-        $version->created_by = $developer->id;
-        $version->micro_credential_type_id = $type->id;
-
-        $version->version_number = '1';
-        $version->document_number = $documentNumber;
-        $version->proposal_status = 'new';
-
-        $version->title =
-            'Automotive Diagnostic and Maintenance Fundamentals';
-
-        $version->faculty_or_ptj = 'Test Faculty';
-
-        $version->justification =
-            'Temporary learning component integration testing.';
-
-        $version->target_group =
-            'Automotive technology learners';
-
-        $version->delivery_mode = 'blended';
-
-        $version->total_slt = 120;
-
-        $version->saveOrFail();
-
-        $this->check(
-            'Temporary application version created',
-            $version->exists
-        );
-
-        $this->check(
-            'Document version label is UMC V1',
-            $version->getDocumentVersionLabel() === 'UMC V1'
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Test 3: Create Learning Outcomes
-        |--------------------------------------------------------------------------
-        */
-
-        $outcomeData = [
-            [
-                'outcome_code' => 'LO1',
-                'description' =>
-                    'Explain fundamental automotive systems and components.',
-                'sort_order' => 1,
-            ],
-            [
-                'outcome_code' => 'LO2',
-                'description' =>
-                    'Apply appropriate vehicle diagnostic techniques.',
-                'sort_order' => 2,
-            ],
-            [
-                'outcome_code' => 'LO3',
-                'description' =>
-                    'Demonstrate preventive vehicle maintenance procedures.',
-                'sort_order' => 3,
-            ],
-        ];
-
-        foreach ($outcomeData as $data) {
-            $version->learningOutcomes()->create($data);
-        }
-
-        $this->check(
-            'Three learning outcomes created',
-            $version->learningOutcomes()->count() === 3
-        );
-
-        $this->check(
-            'Learning outcome codes are correct',
-            $version->learningOutcomes()
-                ->orderBy('sort_order')
-                ->pluck('outcome_code')
-                ->all() === ['LO1', 'LO2', 'LO3']
-        );
-
-        $this->check(
-            'Learning outcome sorting is correct',
-            $version->learningOutcomes()
-                ->orderBy('sort_order')
-                ->pluck('sort_order')
-                ->all() === [1, 2, 3]
-        );
-
-        $this->check(
-            'Learning outcomes belong to application version',
-            $version->learningOutcomes()
-                ->get()
-                ->every(
-                    fn ($outcome) =>
-                        $outcome->applicationVersion->id
-                            === $version->id
+        foreach ($tables as $table) {
+            $engine = DB::table('information_schema.TABLES')
+                ->where(
+                    'TABLE_SCHEMA',
+                    $connection->getDatabaseName()
                 )
-        );
+                ->where('TABLE_NAME', $table)
+                ->value('ENGINE');
 
-        /*
-        |--------------------------------------------------------------------------
-        | Test 4: Create Learning Contents
-        |--------------------------------------------------------------------------
-        */
-
-        $contentData = [
-            [
-                'topic' =>
-                    'Automotive Systems Fundamentals',
-                'description' =>
-                    'Introduction to automotive systems and components.',
-                'sort_order' => 1,
-            ],
-            [
-                'topic' =>
-                    'Vehicle Diagnostic Techniques',
-                'description' =>
-                    'Fundamental vehicle diagnostic principles and procedures.',
-                'sort_order' => 2,
-            ],
-            [
-                'topic' =>
-                    'Preventive Maintenance Practices',
-                'description' =>
-                    'Routine inspection and preventive maintenance procedures.',
-                'sort_order' => 3,
-            ],
-        ];
-
-        $contents = [];
-
-        foreach ($contentData as $data) {
-            $contents[] = $version
-                ->learningContents()
-                ->create($data);
-        }
-
-        $this->check(
-            'Three learning contents created',
-            $version->learningContents()->count() === 3
-        );
-
-        $this->check(
-            'Learning content sorting is correct',
-            $version->learningContents()
-                ->orderBy('sort_order')
-                ->pluck('sort_order')
-                ->all() === [1, 2, 3]
-        );
-
-        $this->check(
-            'Learning contents belong to application version',
-            $version->learningContents()
-                ->get()
-                ->every(
-                    fn ($content) =>
-                        $content->applicationVersion->id
-                            === $version->id
-                )
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Test 5: Create Learning Activities
-        |--------------------------------------------------------------------------
-        */
-
-        $activityData = [
-            [
-                [
-                    'activity_name' =>
-                        'Automotive Systems Lecture',
-                    'activity_type' => 'lecture',
-                    'description' =>
-                        'Introduction to automotive systems.',
-                    'delivery_mode' => 'face_to_face',
-                    'slt_hours' => 10,
-                    'sort_order' => 1,
-                ],
-                [
-                    'activity_name' =>
-                        'Automotive Systems Self-Study',
-                    'activity_type' => 'self_directed',
-                    'description' =>
-                        'Independent study of automotive components.',
-                    'delivery_mode' => 'online_asynchronous',
-                    'slt_hours' => 25,
-                    'sort_order' => 2,
-                ],
-            ],
-            [
-                [
-                    'activity_name' =>
-                        'Diagnostic Techniques Tutorial',
-                    'activity_type' => 'tutorial',
-                    'description' =>
-                        'Guided diagnostic problem-solving.',
-                    'delivery_mode' => 'online_synchronous',
-                    'slt_hours' => 10,
-                    'sort_order' => 1,
-                ],
-                [
-                    'activity_name' =>
-                        'Vehicle Diagnostic Practical',
-                    'activity_type' => 'practical',
-                    'description' =>
-                        'Practical vehicle diagnostic exercises.',
-                    'delivery_mode' => 'face_to_face',
-                    'slt_hours' => 15,
-                    'sort_order' => 2,
-                ],
-            ],
-            [
-                [
-                    'activity_name' =>
-                        'Maintenance Procedures Discussion',
-                    'activity_type' => 'discussion',
-                    'description' =>
-                        'Discussion of preventive maintenance practices.',
-                    'delivery_mode' => 'online_synchronous',
-                    'slt_hours' => 10,
-                    'sort_order' => 1,
-                ],
-                [
-                    'activity_name' =>
-                        'Preventive Maintenance Practical',
-                    'activity_type' => 'practical',
-                    'description' =>
-                        'Hands-on preventive maintenance exercises.',
-                    'delivery_mode' => 'face_to_face',
-                    'slt_hours' => 20,
-                    'sort_order' => 2,
-                ],
-            ],
-        ];
-
-        foreach ($contents as $index => $content) {
-            foreach ($activityData[$index] as $data) {
-                $content->learningActivities()->create($data);
+            if (strtoupper((string) $engine) !== 'INNODB') {
+                throw new RuntimeException(
+                    "Unexpected table engine: {$table}"
+                );
             }
         }
 
         $this->check(
-            'Six learning activities created',
-            $version->learningActivities()->count() === 6
+            'All test tables use InnoDB',
+            true
         );
 
-        $this->check(
-            'First content has two activities',
-            $contents[0]->learningActivities()->count() === 2
-        );
+        $reference = 'TEST-UMC-'.Str::uuid()->toString();
 
-        $this->check(
-            'Second content has two activities',
-            $contents[1]->learningActivities()->count() === 2
-        );
+        $documentNumber = 'TEST-DOC-'.Str::uuid()->toString();
 
-        $this->check(
-            'Third content has two activities',
-            $contents[2]->learningActivities()->count() === 2
-        );
+        $connection->beginTransaction();
 
-        foreach ($contents as $index => $content) {
+        $this->info('Database transaction started.');
+
+        try {
+            /*
+            |--------------------------------------------------------------------------
+            | Test 1: Create Temporary Application
+            |--------------------------------------------------------------------------
+            */
+
+            $application = new Application;
+
+            $application->user_id = $developer->id;
+            $application->micro_credential_type_id = $type->id;
+            $application->application_number = $reference;
+            $application->status = 'draft';
+
+            $application->saveOrFail();
+
             $this->check(
-                'Activity sorting for content ' . ($index + 1),
-                $content->learningActivities()
+                'Temporary application created',
+                $application->exists
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 2: Create Application Version
+            |--------------------------------------------------------------------------
+            */
+
+            $version = new ApplicationVersion;
+
+            $version->application_id = $application->id;
+            $version->created_by = $developer->id;
+            $version->micro_credential_type_id = $type->id;
+
+            $version->version_number = '1';
+            $version->document_number = $documentNumber;
+            $version->proposal_status = 'new';
+
+            $version->title =
+                'Automotive Diagnostic and Maintenance Fundamentals';
+
+            $version->faculty_or_ptj = 'Test Faculty';
+
+            $version->justification =
+                'Temporary learning component integration testing.';
+
+            $version->target_group =
+                'Automotive technology learners';
+
+            $version->delivery_mode = 'blended';
+
+            $version->total_slt = 120;
+
+            $version->saveOrFail();
+
+            $this->check(
+                'Temporary application version created',
+                $version->exists
+            );
+
+            $this->check(
+                'Document version label is UMC V1',
+                $version->getDocumentVersionLabel() === 'UMC V1'
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 3: Create Learning Outcomes
+            |--------------------------------------------------------------------------
+            */
+
+            $outcomeData = [
+                [
+                    'outcome_code' => 'LO1',
+                    'description' => 'Explain fundamental automotive systems and components.',
+                    'sort_order' => 1,
+                ],
+                [
+                    'outcome_code' => 'LO2',
+                    'description' => 'Apply appropriate vehicle diagnostic techniques.',
+                    'sort_order' => 2,
+                ],
+                [
+                    'outcome_code' => 'LO3',
+                    'description' => 'Demonstrate preventive vehicle maintenance procedures.',
+                    'sort_order' => 3,
+                ],
+            ];
+
+            foreach ($outcomeData as $data) {
+                $version->learningOutcomes()->create($data);
+            }
+
+            $this->check(
+                'Three learning outcomes created',
+                $version->learningOutcomes()->count() === 3
+            );
+
+            $this->check(
+                'Learning outcome codes are correct',
+                $version->learningOutcomes()
+                    ->orderBy('sort_order')
+                    ->pluck('outcome_code')
+                    ->all() === ['LO1', 'LO2', 'LO3']
+            );
+
+            $this->check(
+                'Learning outcome sorting is correct',
+                $version->learningOutcomes()
                     ->orderBy('sort_order')
                     ->pluck('sort_order')
-                    ->all() === [1, 2]
+                    ->all() === [1, 2, 3]
             );
-        }
 
-        $this->check(
-            'Activities belong to correct learning contents',
-            collect($contents)->every(
-                fn ($content) =>
+            $this->check(
+                'Learning outcomes belong to application version',
+                $version->learningOutcomes()
+                    ->get()
+                    ->every(
+                        fn ($outcome) => $outcome->applicationVersion->id
+                                === $version->id
+                    )
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 4: Create Learning Contents
+            |--------------------------------------------------------------------------
+            */
+
+            $contentData = [
+                [
+                    'topic' => 'Automotive Systems Fundamentals',
+                    'description' => 'Introduction to automotive systems and components.',
+                    'sort_order' => 1,
+                ],
+                [
+                    'topic' => 'Vehicle Diagnostic Techniques',
+                    'description' => 'Fundamental vehicle diagnostic principles and procedures.',
+                    'sort_order' => 2,
+                ],
+                [
+                    'topic' => 'Preventive Maintenance Practices',
+                    'description' => 'Routine inspection and preventive maintenance procedures.',
+                    'sort_order' => 3,
+                ],
+            ];
+
+            $contents = [];
+
+            foreach ($contentData as $data) {
+                $contents[] = $version
+                    ->learningContents()
+                    ->create($data);
+            }
+
+            $this->check(
+                'Three learning contents created',
+                $version->learningContents()->count() === 3
+            );
+
+            $this->check(
+                'Learning content sorting is correct',
+                $version->learningContents()
+                    ->orderBy('sort_order')
+                    ->pluck('sort_order')
+                    ->all() === [1, 2, 3]
+            );
+
+            $this->check(
+                'Learning contents belong to application version',
+                $version->learningContents()
+                    ->get()
+                    ->every(
+                        fn ($content) => $content->applicationVersion->id
+                                === $version->id
+                    )
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 5: Create Learning Activities
+            |--------------------------------------------------------------------------
+            */
+
+            $activityData = [
+                [
+                    [
+                        'activity_name' => 'Automotive Systems Lecture',
+                        'activity_type' => 'lecture',
+                        'description' => 'Introduction to automotive systems.',
+                        'delivery_mode' => 'face_to_face',
+                        'slt_hours' => 10,
+                        'sort_order' => 1,
+                    ],
+                    [
+                        'activity_name' => 'Automotive Systems Self-Study',
+                        'activity_type' => 'self_directed',
+                        'description' => 'Independent study of automotive components.',
+                        'delivery_mode' => 'online_asynchronous',
+                        'slt_hours' => 25,
+                        'sort_order' => 2,
+                    ],
+                ],
+                [
+                    [
+                        'activity_name' => 'Diagnostic Techniques Tutorial',
+                        'activity_type' => 'tutorial',
+                        'description' => 'Guided diagnostic problem-solving.',
+                        'delivery_mode' => 'online_synchronous',
+                        'slt_hours' => 10,
+                        'sort_order' => 1,
+                    ],
+                    [
+                        'activity_name' => 'Vehicle Diagnostic Practical',
+                        'activity_type' => 'practical',
+                        'description' => 'Practical vehicle diagnostic exercises.',
+                        'delivery_mode' => 'face_to_face',
+                        'slt_hours' => 15,
+                        'sort_order' => 2,
+                    ],
+                ],
+                [
+                    [
+                        'activity_name' => 'Maintenance Procedures Discussion',
+                        'activity_type' => 'discussion',
+                        'description' => 'Discussion of preventive maintenance practices.',
+                        'delivery_mode' => 'online_synchronous',
+                        'slt_hours' => 10,
+                        'sort_order' => 1,
+                    ],
+                    [
+                        'activity_name' => 'Preventive Maintenance Practical',
+                        'activity_type' => 'practical',
+                        'description' => 'Hands-on preventive maintenance exercises.',
+                        'delivery_mode' => 'face_to_face',
+                        'slt_hours' => 20,
+                        'sort_order' => 2,
+                    ],
+                ],
+            ];
+
+            foreach ($contents as $index => $content) {
+                foreach ($activityData[$index] as $data) {
+                    $content->learningActivities()->create($data);
+                }
+            }
+
+            $this->check(
+                'Six learning activities created',
+                $version->learningActivities()->count() === 6
+            );
+
+            $this->check(
+                'First content has two activities',
+                $contents[0]->learningActivities()->count() === 2
+            );
+
+            $this->check(
+                'Second content has two activities',
+                $contents[1]->learningActivities()->count() === 2
+            );
+
+            $this->check(
+                'Third content has two activities',
+                $contents[2]->learningActivities()->count() === 2
+            );
+
+            foreach ($contents as $index => $content) {
+                $this->check(
+                    'Activity sorting for content '.($index + 1),
                     $content->learningActivities()
+                        ->orderBy('sort_order')
+                        ->pluck('sort_order')
+                        ->all() === [1, 2]
+                );
+            }
+
+            $this->check(
+                'Activities belong to correct learning contents',
+                collect($contents)->every(
+                    fn ($content) => $content->learningActivities()
                         ->get()
                         ->every(
-                            fn ($activity) =>
-                                $activity->learningContent->id
+                            fn ($activity) => $activity->learningContent->id
                                     === $content->id
                         )
-            )
-        );
+                )
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 6: Verify Activity Types and Delivery Modes
+            |--------------------------------------------------------------------------
+            */
+
+            $this->check(
+                'Lecture activity recorded',
+                $version->learningActivities()
+                    ->where('activity_type', 'lecture')
+                    ->count() === 1
+            );
+
+            $this->check(
+                'Self-directed learning activity recorded',
+                $version->learningActivities()
+                    ->where('activity_type', 'self_directed')
+                    ->count() === 1
+            );
+
+            $this->check(
+                'Tutorial activity recorded',
+                $version->learningActivities()
+                    ->where('activity_type', 'tutorial')
+                    ->count() === 1
+            );
+
+            $this->check(
+                'Discussion activity recorded',
+                $version->learningActivities()
+                    ->where('activity_type', 'discussion')
+                    ->count() === 1
+            );
+
+            $this->check(
+                'Two practical activities recorded',
+                $version->learningActivities()
+                    ->where('activity_type', 'practical')
+                    ->count() === 2
+            );
+
+            $this->check(
+                'Three face-to-face activities recorded',
+                $version->learningActivities()
+                    ->where('delivery_mode', 'face_to_face')
+                    ->count() === 3
+            );
+
+            $this->check(
+                'Two online synchronous activities recorded',
+                $version->learningActivities()
+                    ->where('delivery_mode', 'online_synchronous')
+                    ->count() === 2
+            );
+
+            $this->check(
+                'One online asynchronous activity recorded',
+                $version->learningActivities()
+                    ->where('delivery_mode', 'online_asynchronous')
+                    ->count() === 1
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 7: Verify SLT Calculations
+            |--------------------------------------------------------------------------
+            */
+
+            $contentOneSlt = (float) $contents[0]
+                ->learningActivities()
+                ->sum('slt_hours');
+
+            $contentTwoSlt = (float) $contents[1]
+                ->learningActivities()
+                ->sum('slt_hours');
+
+            $contentThreeSlt = (float) $contents[2]
+                ->learningActivities()
+                ->sum('slt_hours');
+
+            $this->check(
+                'First learning content SLT is 35 hours',
+                $contentOneSlt === 35.0
+            );
+
+            $this->check(
+                'Second learning content SLT is 25 hours',
+                $contentTwoSlt === 25.0
+            );
+
+            $this->check(
+                'Third learning content SLT is 30 hours',
+                $contentThreeSlt === 30.0
+            );
+
+            $this->check(
+                'Total learning activity SLT is 90 hours',
+                $version->calculateLearningActivitySlt() === 90.0
+            );
+
+            $this->check(
+                'Assessment SLT is currently zero',
+                $version->calculateAssessmentSlt() === 0.0
+            );
+
+            $this->check(
+                'Current calculated total SLT is 90 hours',
+                $version->calculateTotalSlt() === 90.0
+            );
+
+            $this->check(
+                'Proposed total SLT remains 120 hours',
+                (float) $version->fresh()->total_slt === 120.0
+            );
+
+            $this->check(
+                'Remaining SLT allocation is 30 hours',
+                (
+                    (float) $version->fresh()->total_slt
+                    - $version->calculateTotalSlt()
+                ) === 30.0
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 8: Verify Eager Loading
+            |--------------------------------------------------------------------------
+            */
+
+            $loadedVersion = ApplicationVersion::with([
+                'learningOutcomes',
+                'learningContents.learningActivities',
+                'learningActivities',
+            ])->findOrFail($version->id);
+
+            $this->check(
+                'Learning outcome relationship loads successfully',
+                $loadedVersion->relationLoaded('learningOutcomes')
+                && $loadedVersion->learningOutcomes->count() === 3
+            );
+
+            $this->check(
+                'Learning content relationship loads successfully',
+                $loadedVersion->relationLoaded('learningContents')
+                && $loadedVersion->learningContents->count() === 3
+            );
+
+            $this->check(
+                'Nested learning activities load successfully',
+                $loadedVersion->learningContents->every(
+                    fn ($content) => $content->relationLoaded('learningActivities')
+                        && $content->learningActivities->count() === 2
+                )
+            );
+
+            $this->check(
+                'HasManyThrough learning activities load successfully',
+                $loadedVersion->relationLoaded('learningActivities')
+                && $loadedVersion->learningActivities->count() === 6
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Test 9: Verify Temporary Record Counts
+            |--------------------------------------------------------------------------
+            */
+
+            $during = $this->captureRecordCounts();
+
+            $expectedDuring = $before;
+
+            $expectedDuring['applications']++;
+            $expectedDuring['application_versions']++;
+            $expectedDuring['learning_outcomes'] += 3;
+            $expectedDuring['learning_contents'] += 3;
+            $expectedDuring['learning_activities'] += 6;
+
+            $this->check(
+                'Only expected temporary records were inserted',
+                $during === $expectedDuring
+            );
+
+            $this->newLine();
+
+            $this->info('Temporary Learning Component Summary');
+
+            $this->table(
+                ['Component', 'Value'],
+                [
+                    ['Application Number', $reference],
+                    ['Document Version', 'UMC V1'],
+                    ['Learning Outcomes', 3],
+                    ['Learning Contents', 3],
+                    ['Learning Activities', 6],
+                    ['Learning Content 1 SLT', $contentOneSlt],
+                    ['Learning Content 2 SLT', $contentTwoSlt],
+                    ['Learning Content 3 SLT', $contentThreeSlt],
+                    [
+                        'Learning Activity SLT',
+                        $version->calculateLearningActivitySlt(),
+                    ],
+                    [
+                        'Assessment SLT',
+                        $version->calculateAssessmentSlt(),
+                    ],
+                    [
+                        'Calculated Total SLT',
+                        $version->calculateTotalSlt(),
+                    ],
+                    ['Proposed Total SLT', 120],
+                    ['Remaining SLT', 30],
+                ]
+            );
+
+        } catch (Throwable $exception) {
+            $this->check(
+                'Learning component testing completed without exceptions',
+                false
+            );
+
+            $this->error($exception->getMessage());
+
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack(0);
+
+                $this->info(
+                    'Database transaction rolled back.'
+                );
+            }
+        }
 
         /*
         |--------------------------------------------------------------------------
-        | Test 6: Verify Activity Types and Delivery Modes
+        | Test 10: Verify Transaction Rollback
         |--------------------------------------------------------------------------
         */
 
+        $after = $this->captureRecordCounts();
+
         $this->check(
-            'Lecture activity recorded',
-            $version->learningActivities()
-                ->where('activity_type', 'lecture')
-                ->count() === 1
+            'Database transaction closed',
+            $connection->transactionLevel() === 0
         );
 
         $this->check(
-            'Self-directed learning activity recorded',
-            $version->learningActivities()
-                ->where('activity_type', 'self_directed')
-                ->count() === 1
+            'Temporary application removed',
+            ! Application::where(
+                'application_number',
+                $reference
+            )->exists()
         );
 
         $this->check(
-            'Tutorial activity recorded',
-            $version->learningActivities()
-                ->where('activity_type', 'tutorial')
-                ->count() === 1
+            'Temporary application version removed',
+            ! ApplicationVersion::where(
+                'document_number',
+                $documentNumber
+            )->exists()
         );
 
         $this->check(
-            'Discussion activity recorded',
-            $version->learningActivities()
-                ->where('activity_type', 'discussion')
-                ->count() === 1
+            'Original learning outcome count preserved',
+            $before['learning_outcomes']
+                === $after['learning_outcomes']
         );
 
         $this->check(
-            'Two practical activities recorded',
-            $version->learningActivities()
-                ->where('activity_type', 'practical')
-                ->count() === 2
+            'Original learning content count preserved',
+            $before['learning_contents']
+                === $after['learning_contents']
         );
 
         $this->check(
-            'Three face-to-face activities recorded',
-            $version->learningActivities()
-                ->where('delivery_mode', 'face_to_face')
-                ->count() === 3
+            'Original learning activity count preserved',
+            $before['learning_activities']
+                === $after['learning_activities']
         );
 
         $this->check(
-            'Two online synchronous activities recorded',
-            $version->learningActivities()
-                ->where('delivery_mode', 'online_synchronous')
-                ->count() === 2
-        );
-
-        $this->check(
-            'One online asynchronous activity recorded',
-            $version->learningActivities()
-                ->where('delivery_mode', 'online_asynchronous')
-                ->count() === 1
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Test 7: Verify SLT Calculations
-        |--------------------------------------------------------------------------
-        */
-
-        $contentOneSlt = (float) $contents[0]
-            ->learningActivities()
-            ->sum('slt_hours');
-
-        $contentTwoSlt = (float) $contents[1]
-            ->learningActivities()
-            ->sum('slt_hours');
-
-        $contentThreeSlt = (float) $contents[2]
-            ->learningActivities()
-            ->sum('slt_hours');
-
-        $this->check(
-            'First learning content SLT is 35 hours',
-            $contentOneSlt === 35.0
-        );
-
-        $this->check(
-            'Second learning content SLT is 25 hours',
-            $contentTwoSlt === 25.0
-        );
-
-        $this->check(
-            'Third learning content SLT is 30 hours',
-            $contentThreeSlt === 30.0
-        );
-
-        $this->check(
-            'Total learning activity SLT is 90 hours',
-            $version->calculateLearningActivitySlt() === 90.0
-        );
-
-        $this->check(
-            'Assessment SLT is currently zero',
-            $version->calculateAssessmentSlt() === 0.0
-        );
-
-        $this->check(
-            'Current calculated total SLT is 90 hours',
-            $version->calculateTotalSlt() === 90.0
-        );
-
-        $this->check(
-            'Proposed total SLT remains 120 hours',
-            (float) $version->fresh()->total_slt === 120.0
-        );
-
-        $this->check(
-            'Remaining SLT allocation is 30 hours',
-            (
-                (float) $version->fresh()->total_slt
-                - $version->calculateTotalSlt()
-            ) === 30.0
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Test 8: Verify Eager Loading
-        |--------------------------------------------------------------------------
-        */
-
-        $loadedVersion = ApplicationVersion::with([
-            'learningOutcomes',
-            'learningContents.learningActivities',
-            'learningActivities',
-        ])->findOrFail($version->id);
-
-        $this->check(
-            'Learning outcome relationship loads successfully',
-            $loadedVersion->relationLoaded('learningOutcomes')
-            && $loadedVersion->learningOutcomes->count() === 3
-        );
-
-        $this->check(
-            'Learning content relationship loads successfully',
-            $loadedVersion->relationLoaded('learningContents')
-            && $loadedVersion->learningContents->count() === 3
-        );
-
-        $this->check(
-            'Nested learning activities load successfully',
-            $loadedVersion->learningContents->every(
-                fn ($content) =>
-                    $content->relationLoaded('learningActivities')
-                    && $content->learningActivities->count() === 2
-            )
-        );
-
-        $this->check(
-            'HasManyThrough learning activities load successfully',
-            $loadedVersion->relationLoaded('learningActivities')
-            && $loadedVersion->learningActivities->count() === 6
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Test 9: Verify Temporary Record Counts
-        |--------------------------------------------------------------------------
-        */
-
-        $during = $this->captureRecordCounts();
-
-        $expectedDuring = $before;
-
-        $expectedDuring['applications']++;
-        $expectedDuring['application_versions']++;
-        $expectedDuring['learning_outcomes'] += 3;
-        $expectedDuring['learning_contents'] += 3;
-        $expectedDuring['learning_activities'] += 6;
-
-        $this->check(
-            'Only expected temporary records were inserted',
-            $during === $expectedDuring
+            'All original database record counts preserved',
+            $before === $after
         );
 
         $this->newLine();
 
-        $this->info('Temporary Learning Component Summary');
+        $this->info('Learning Component Testing Results');
 
         $this->table(
-            ['Component', 'Value'],
+            ['Test Description', 'Status'],
+            $this->testResults
+        );
+
+        $passed = count(array_filter(
+            $this->testResults,
+            fn ($result) => $result[1] === 'PASS'
+        ));
+
+        $failed = count(array_filter(
+            $this->testResults,
+            fn ($result) => $result[1] === 'FAIL'
+        ));
+
+        $this->table(
+            ['Component', 'Result'],
             [
-                ['Application Number', $reference],
-                ['Document Version', 'UMC V1'],
-                ['Learning Outcomes', 3],
-                ['Learning Contents', 3],
-                ['Learning Activities', 6],
-                ['Learning Content 1 SLT', $contentOneSlt],
-                ['Learning Content 2 SLT', $contentTwoSlt],
-                ['Learning Content 3 SLT', $contentThreeSlt],
-                [
-                    'Learning Activity SLT',
-                    $version->calculateLearningActivitySlt(),
-                ],
-                [
-                    'Assessment SLT',
-                    $version->calculateAssessmentSlt(),
-                ],
-                [
-                    'Calculated Total SLT',
-                    $version->calculateTotalSlt(),
-                ],
-                ['Proposed Total SLT', 120],
-                ['Remaining SLT', 30],
+                ['Total Tests', count($this->testResults)],
+                ['Passed Tests', $passed],
+                ['Failed Tests', $failed],
             ]
         );
 
-    } catch (Throwable $exception) {
-        $this->check(
-            'Learning component testing completed without exceptions',
-            false
-        );
-
-        $this->error($exception->getMessage());
-
-    } finally {
-        if ($connection->transactionLevel() > 0) {
-            $connection->rollBack(0);
-
-            $this->info(
-                'Database transaction rolled back.'
+        if ($failed > 0) {
+            $this->error(
+                'Learning component integrity testing failed.'
             );
+
+            return false;
         }
-    }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Test 10: Verify Transaction Rollback
-    |--------------------------------------------------------------------------
-    */
-
-    $after = $this->captureRecordCounts();
-
-    $this->check(
-        'Database transaction closed',
-        $connection->transactionLevel() === 0
-    );
-
-    $this->check(
-        'Temporary application removed',
-        ! Application::where(
-            'application_number',
-            $reference
-        )->exists()
-    );
-
-    $this->check(
-        'Temporary application version removed',
-        ! ApplicationVersion::where(
-            'document_number',
-            $documentNumber
-        )->exists()
-    );
-
-    $this->check(
-        'Original learning outcome count preserved',
-        $before['learning_outcomes']
-            === $after['learning_outcomes']
-    );
-
-    $this->check(
-        'Original learning content count preserved',
-        $before['learning_contents']
-            === $after['learning_contents']
-    );
-
-    $this->check(
-        'Original learning activity count preserved',
-        $before['learning_activities']
-            === $after['learning_activities']
-    );
-
-    $this->check(
-        'All original database record counts preserved',
-        $before === $after
-    );
-
-    $this->newLine();
-
-    $this->info('Learning Component Testing Results');
-
-    $this->table(
-        ['Test Description', 'Status'],
-        $this->testResults
-    );
-
-    $passed = count(array_filter(
-        $this->testResults,
-        fn ($result) => $result[1] === 'PASS'
-    ));
-
-    $failed = count(array_filter(
-        $this->testResults,
-        fn ($result) => $result[1] === 'FAIL'
-    ));
-
-    $this->table(
-        ['Component', 'Result'],
-        [
-            ['Total Tests', count($this->testResults)],
-            ['Passed Tests', $passed],
-            ['Failed Tests', $failed],
-        ]
-    );
-
-    if ($failed > 0) {
-        $this->error(
-            'Learning component integrity testing failed.'
+        $this->info(
+            'All learning component integrity checks passed.'
         );
 
-        return false;
+        return true;
     }
-
-    $this->info(
-        'All learning component integrity checks passed.'
-    );
-
-    return true;
-}
 
     private function testAssessments(): bool
     {
@@ -1638,9 +1630,9 @@ private function testLearningComponents(): bool
             true
         );
 
-        $reference = 'TEST-UMC-' . Str::uuid()->toString();
+        $reference = 'TEST-UMC-'.Str::uuid()->toString();
 
-        $documentNumber = 'TEST-DOC-' . Str::uuid()->toString();
+        $documentNumber = 'TEST-DOC-'.Str::uuid()->toString();
 
         $connection->beginTransaction();
 
@@ -1718,20 +1710,17 @@ private function testLearningComponents(): bool
             $outcomeData = [
                 [
                     'outcome_code' => 'LO1',
-                    'description' =>
-                        'Explain fundamental automotive systems and components.',
+                    'description' => 'Explain fundamental automotive systems and components.',
                     'sort_order' => 1,
                 ],
                 [
                     'outcome_code' => 'LO2',
-                    'description' =>
-                        'Apply appropriate vehicle diagnostic techniques.',
+                    'description' => 'Apply appropriate vehicle diagnostic techniques.',
                     'sort_order' => 2,
                 ],
                 [
                     'outcome_code' => 'LO3',
-                    'description' =>
-                        'Demonstrate preventive vehicle maintenance procedures.',
+                    'description' => 'Demonstrate preventive vehicle maintenance procedures.',
                     'sort_order' => 3,
                 ],
             ];
@@ -1753,21 +1742,17 @@ private function testLearningComponents(): bool
 
             $learningData = [
                 [
-                    'topic' =>
-                        'Automotive Systems Fundamentals',
-                    'description' =>
-                        'Introduction to automotive systems.',
+                    'topic' => 'Automotive Systems Fundamentals',
+                    'description' => 'Introduction to automotive systems.',
                     'activities' => [
                         [
-                            'activity_name' =>
-                                'Automotive Systems Lecture',
+                            'activity_name' => 'Automotive Systems Lecture',
                             'activity_type' => 'lecture',
                             'delivery_mode' => 'face_to_face',
                             'slt_hours' => 10,
                         ],
                         [
-                            'activity_name' =>
-                                'Automotive Systems Self-Study',
+                            'activity_name' => 'Automotive Systems Self-Study',
                             'activity_type' => 'self_directed',
                             'delivery_mode' => 'online_asynchronous',
                             'slt_hours' => 25,
@@ -1775,21 +1760,17 @@ private function testLearningComponents(): bool
                     ],
                 ],
                 [
-                    'topic' =>
-                        'Vehicle Diagnostic Techniques',
-                    'description' =>
-                        'Vehicle diagnostic principles and procedures.',
+                    'topic' => 'Vehicle Diagnostic Techniques',
+                    'description' => 'Vehicle diagnostic principles and procedures.',
                     'activities' => [
                         [
-                            'activity_name' =>
-                                'Diagnostic Techniques Tutorial',
+                            'activity_name' => 'Diagnostic Techniques Tutorial',
                             'activity_type' => 'tutorial',
                             'delivery_mode' => 'online_synchronous',
                             'slt_hours' => 10,
                         ],
                         [
-                            'activity_name' =>
-                                'Vehicle Diagnostic Practical',
+                            'activity_name' => 'Vehicle Diagnostic Practical',
                             'activity_type' => 'practical',
                             'delivery_mode' => 'face_to_face',
                             'slt_hours' => 15,
@@ -1797,21 +1778,17 @@ private function testLearningComponents(): bool
                     ],
                 ],
                 [
-                    'topic' =>
-                        'Preventive Maintenance Practices',
-                    'description' =>
-                        'Routine inspection and maintenance procedures.',
+                    'topic' => 'Preventive Maintenance Practices',
+                    'description' => 'Routine inspection and maintenance procedures.',
                     'activities' => [
                         [
-                            'activity_name' =>
-                                'Maintenance Procedures Discussion',
+                            'activity_name' => 'Maintenance Procedures Discussion',
                             'activity_type' => 'discussion',
                             'delivery_mode' => 'online_synchronous',
                             'slt_hours' => 10,
                         ],
                         [
-                            'activity_name' =>
-                                'Preventive Maintenance Practical',
+                            'activity_name' => 'Preventive Maintenance Practical',
                             'activity_type' => 'practical',
                             'delivery_mode' => 'face_to_face',
                             'slt_hours' => 20,
@@ -1832,8 +1809,7 @@ private function testLearningComponents(): bool
                 ) {
                     $content->learningActivities()->create([
                         ...$activity,
-                        'description' =>
-                            'Temporary learning activity for SLT testing.',
+                        'description' => 'Temporary learning activity for SLT testing.',
                         'sort_order' => $activityIndex + 1,
                     ]);
                 }
@@ -1890,34 +1866,27 @@ private function testLearningComponents(): bool
                 [
                     'assessment_name' => 'Knowledge Quiz',
                     'assessment_type' => 'quiz',
-                    'description' =>
-                        'Assess understanding of automotive systems.',
+                    'description' => 'Assess understanding of automotive systems.',
                     'weightage' => 20,
-                    'passing_criteria' =>
-                        'Achieve at least 50 percent of the quiz marks.',
+                    'passing_criteria' => 'Achieve at least 50 percent of the quiz marks.',
                     'slt_hours' => 5,
                     'sort_order' => 1,
                 ],
                 [
-                    'assessment_name' =>
-                        'Practical Diagnostic Assessment',
+                    'assessment_name' => 'Practical Diagnostic Assessment',
                     'assessment_type' => 'practical',
-                    'description' =>
-                        'Demonstrate vehicle diagnostic competency.',
+                    'description' => 'Demonstrate vehicle diagnostic competency.',
                     'weightage' => 40,
-                    'passing_criteria' =>
-                        'Achieve at least 50 percent of the practical marks and satisfy mandatory safety criteria.',
+                    'passing_criteria' => 'Achieve at least 50 percent of the practical marks and satisfy mandatory safety criteria.',
                     'slt_hours' => 15,
                     'sort_order' => 2,
                 ],
                 [
                     'assessment_name' => 'Maintenance Project',
                     'assessment_type' => 'project',
-                    'description' =>
-                        'Complete a preventive maintenance project.',
+                    'description' => 'Complete a preventive maintenance project.',
                     'weightage' => 40,
-                    'passing_criteria' =>
-                        'Achieve at least 50 percent of the project marks.',
+                    'passing_criteria' => 'Achieve at least 50 percent of the project marks.',
                     'slt_hours' => 10,
                     'sort_order' => 3,
                 ],
@@ -1986,8 +1955,7 @@ private function testLearningComponents(): bool
                 $version->assessments()
                     ->get()
                     ->every(
-                        fn ($assessment) =>
-                            filled($assessment->description)
+                        fn ($assessment) => filled($assessment->description)
                     )
             );
 
@@ -1996,8 +1964,7 @@ private function testLearningComponents(): bool
                 $version->assessments()
                     ->get()
                     ->every(
-                        fn ($assessment) =>
-                            filled($assessment->passing_criteria)
+                        fn ($assessment) => filled($assessment->passing_criteria)
                     )
             );
 
@@ -2050,8 +2017,7 @@ private function testLearningComponents(): bool
                 $version->assessments()
                     ->get()
                     ->every(
-                        fn ($assessment) =>
-                            $assessment->weightage !== null
+                        fn ($assessment) => $assessment->weightage !== null
                             && (float) $assessment->weightage >= 0
                             && (float) $assessment->weightage <= 100
                     )
@@ -2137,8 +2103,7 @@ private function testLearningComponents(): bool
                 $version->assessments()
                     ->get()
                     ->every(
-                        fn ($assessment) =>
-                            $assessment->applicationVersion->id
+                        fn ($assessment) => $assessment->applicationVersion->id
                                 === $version->id
                     )
             );
@@ -2515,9 +2480,9 @@ private function testLearningComponents(): bool
             true
         );
 
-        $reference = 'TEST-UMC-' . Str::uuid()->toString();
+        $reference = 'TEST-UMC-'.Str::uuid()->toString();
 
-        $documentNumber = 'TEST-DOC-' . Str::uuid()->toString();
+        $documentNumber = 'TEST-DOC-'.Str::uuid()->toString();
 
         $connection->beginTransaction();
 
@@ -2593,16 +2558,13 @@ private function testLearningComponents(): bool
             */
 
             $parentCourse = $version->parentCourse()->create([
-                'programme_name' =>
-                    'Test Automotive Technology Programme',
+                'programme_name' => 'Test Automotive Technology Programme',
 
                 'course_code' => 'TEST-AUT301',
 
-                'course_name' =>
-                    'Automotive Diagnostic and Maintenance Fundamentals',
+                'course_name' => 'Automotive Diagnostic and Maintenance Fundamentals',
 
-                'accreditation_status' =>
-                    'Fictional test record',
+                'accreditation_status' => 'Fictional test record',
 
                 'credit_value' => 3,
 
@@ -2698,30 +2660,24 @@ private function testLearningComponents(): bool
             $moduleData = [
                 [
                     'module_code' => 'M01',
-                    'module_name' =>
-                        'Automotive Systems Fundamentals',
-                    'description' =>
-                        'Fundamental automotive systems and components.',
+                    'module_name' => 'Automotive Systems Fundamentals',
+                    'description' => 'Fundamental automotive systems and components.',
                     'module_type' => 'integrated',
                     'slt_hours' => 40,
                     'sort_order' => 1,
                 ],
                 [
                     'module_code' => 'M02',
-                    'module_name' =>
-                        'Vehicle Diagnostic Techniques',
-                    'description' =>
-                        'Vehicle diagnostic principles and procedures.',
+                    'module_name' => 'Vehicle Diagnostic Techniques',
+                    'description' => 'Vehicle diagnostic principles and procedures.',
                     'module_type' => 'integrated',
                     'slt_hours' => 40,
                     'sort_order' => 2,
                 ],
                 [
                     'module_code' => 'M03',
-                    'module_name' =>
-                        'Preventive Maintenance Practices',
-                    'description' =>
-                        'Routine inspection and maintenance procedures.',
+                    'module_name' => 'Preventive Maintenance Practices',
+                    'description' => 'Routine inspection and maintenance procedures.',
                     'module_type' => 'integrated',
                     'slt_hours' => 40,
                     'sort_order' => 3,
@@ -2762,8 +2718,7 @@ private function testLearningComponents(): bool
                 $parentCourse->modules()
                     ->get()
                     ->every(
-                        fn ($module) =>
-                            filled($module->description)
+                        fn ($module) => filled($module->description)
                     )
             );
 
@@ -2779,8 +2734,7 @@ private function testLearningComponents(): bool
                 $parentCourse->modules()
                     ->get()
                     ->every(
-                        fn ($module) =>
-                            $module->parentCourse->id
+                        fn ($module) => $module->parentCourse->id
                                 === $parentCourse->id
                     )
             );
@@ -2910,8 +2864,7 @@ private function testLearningComponents(): bool
                     ->orderBy('sort_order')
                     ->get()
                     ->map(
-                        fn ($module) =>
-                            (float) $module->slt_hours
+                        fn ($module) => (float) $module->slt_hours
                     )
                     ->all() === [30.0, 40.0, 50.0]
             );
@@ -3035,8 +2988,7 @@ private function testLearningComponents(): bool
                     ->orderBy('sort_order')
                     ->get()
                     ->map(
-                        fn ($module) =>
-                            (float) $module->slt_hours
+                        fn ($module) => (float) $module->slt_hours
                     )
                     ->all() === [40.0, 40.0, 40.0]
             );
@@ -3268,5 +3220,4 @@ private function testLearningComponents(): bool
 
         return true;
     }
-
 }

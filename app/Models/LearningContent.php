@@ -27,6 +27,11 @@ class LearningContent extends Model
         return $this->belongsTo(ApplicationVersion::class);
     }
 
+    public function microCredentialModule(): BelongsTo
+    {
+        return $this->belongsTo(MicroCredentialModule::class);
+    }
+
     public function learningActivities(): HasMany
     {
         return $this->hasMany(LearningActivity::class);
