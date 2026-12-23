@@ -2,23 +2,30 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable([
-    'credential_type',
-    'achievement_level',
-])]
 class CredentialDetail extends Model
 {
     /**
-     * Get the related application version.
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'application_version_id',
+        'credential_type',
+        'achievement_level',
+    ];
+
+    /**
+     * Get the application version associated with this credential.
      */
     public function applicationVersion(): BelongsTo
     {
         return $this->belongsTo(
-            ApplicationVersion::class
+            ApplicationVersion::class,
+            'application_version_id'
         );
     }
 }

@@ -20,35 +20,15 @@
 <div class="row g-4 mb-4">
 
     @php
-        $statistics = [
-            [
-                'label' => 'Total Applications',
-                'value' => 0,
-                'icon' => 'bi-files',
-                'colour' => 'icon-blue',
-            ],
-            [
-                'label' => 'Pending Review',
-                'value' => 0,
-                'icon' => 'bi-hourglass-split',
-                'colour' => 'icon-orange',
-            ],
-            [
-                'label' => 'Approved',
-                'value' => 0,
-                'icon' => 'bi-check-circle',
-                'colour' => 'icon-green',
-            ],
-            [
-                'label' => 'Rejected',
-                'value' => 0,
-                'icon' => 'bi-x-circle',
-                'colour' => 'icon-red',
-            ],
+        $statisticCards = [
+            ['label' => 'Total Applications', 'value' => $statistics['total'], 'icon' => 'bi-files', 'colour' => 'icon-blue'],
+            ['label' => 'Pending Review', 'value' => $statistics['pending'], 'icon' => 'bi-hourglass-split', 'colour' => 'icon-orange'],
+            ['label' => 'Approved', 'value' => $statistics['approved'], 'icon' => 'bi-check-circle', 'colour' => 'icon-green'],
+            ['label' => 'Rejected', 'value' => $statistics['rejected'], 'icon' => 'bi-x-circle', 'colour' => 'icon-red'],
         ];
     @endphp
 
-    @foreach ($statistics as $stat)
+    @foreach ($statisticCards as $stat)
 
         <div class="col-12 col-sm-6 col-xl-3">
 
@@ -188,24 +168,38 @@
             </thead>
 
             <tbody>
-                <tr>
-                    <td colspan="6">
-
-                        <div class="empty-state">
-
-                            <i class="bi bi-folder2-open"></i>
-
-                            <h6>No applications yet</h6>
-
-                            <p>
-                                Your Micro-Credential applications
-                                will appear here.
-                            </p>
-
-                        </div>
-
-                    </td>
-                </tr>
+                @forelse ($recentApplications as $application)
+                    @php
+                        $latestVersion = $application->versions->first();
+                        $statusLabels = [
+                            'draft' => 'Draft',
+                            'pending_review' => 'Pending Review',
+                            'under_review' => 'Under Review',
+                            'revision_required' => 'Revision Required',
+                            'pending_approval' => 'Pending Approval',
+                            'approved' => 'Approved',
+                            'rejected' => 'Rejected',
+                        ];
+                    @endphp
+                    <tr>
+                        <td>{{ $application->application_number }}</td>
+                        <td>{{ $latestVersion?->title ?? 'Untitled proposal' }}</td>
+                        <td>{{ $application->microCredentialType?->code ?? '—' }}</td>
+                        <td>{{ $statusLabels[$application->status] ?? ucfirst(str_replace('_', ' ', $application->status)) }}</td>
+                        <td>{{ $application->updated_at?->format('d M Y') }}</td>
+                        <td><span class="text-muted">—</span></td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-folder2-open"></i>
+                                <h6>No applications yet</h6>
+                                <p>Your Micro-Credential applications will appear here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
 
         </table>

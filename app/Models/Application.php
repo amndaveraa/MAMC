@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
+    'user_id',
     'micro_credential_type_id',
+    'application_number',
+    'status',
 ])]
 class Application extends Model
 {
@@ -32,5 +35,12 @@ class Application extends Model
         return $this->hasMany(
             ApplicationVersion::class
         );
+    }
+
+    // Academic reviews
+    public function academicReviews(): HasMany
+    {
+    return $this->hasMany(
+        AcademicReview::class)->latest('id');
     }
 }
