@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -30,7 +31,7 @@ class ApplicationController extends Controller
         $counts = [
             'all' => (clone $baseQuery)->count(),
             'draft' => (clone $baseQuery)->where('status', 'draft')->count(),
-            'submitted' => (clone $baseQuery)->where('status', 'submitted')->count(),
+            'pending_review' => (clone $baseQuery)->where('status', 'pending_review')->count(),
             'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
             'rejected' => (clone $baseQuery)->where('status', 'rejected')->count(),
         ];
@@ -134,7 +135,7 @@ class ApplicationController extends Controller
                 'user_id' => $request->user()->id,
                 'micro_credential_type_id' => $microCredentialType->id,
                 'application_number' => 'MAMC-' . now()->format('Ymd') . '-' . Str::upper(Str::random(6)),
-                'status' => $isSubmitting ? 'submitted' : 'draft',
+                'status' => $isSubmitting ? 'pending_review' : 'draft',
             ]);
 
             $version = new ApplicationVersion([
@@ -150,20 +151,21 @@ class ApplicationController extends Controller
                 'follow_up_action_other' => ($isMaterial && $followUpAction === 'other')
                     ? ($validated['follow_up_action_other'] ?? null)
                     : null,
-                'proposal_status' => $validated['proposal_status'],
-                'title' => $validated['title'],
-                'faculty_or_ptj' => $validated['faculty_or_ptj'],
+                'proposal_status' => $validated['proposal_status'] ?? 'new',
+                'title' => $validated['title'] ?? null,
+                'faculty_or_ptj' => $validated['faculty_or_ptj'] ?? null,
                 'coordinator_name' => $validated['coordinator_name'] ?? null,
                 'discipline' => $validated['discipline'] ?? null,
-                'justification' => $validated['justification'],
+                'justification' => $validated['justification'] ?? null,
                 'need_evidence' => $validated['need_evidence'] ?? [],
+                'need_evidence_other' => in_array('other', $validated['need_evidence'] ?? [], true) ? ($validated['need_evidence_other'] ?? null) : null,
                 'added_value' => $validated['added_value'] ?? null,
                 'category_justification' => $validated['category_justification'] ?? null,
-                'target_group' => $validated['target_group'],
-                'delivery_mode' => $validated['delivery_mode'],
+                'target_group' => $validated['target_group'] ?? null,
+                'delivery_mode' => $validated['delivery_mode'] ?? null,
                 'delivery_language' => $validated['delivery_language'] ?? null,
                 'proposed_offering_period' => $validated['proposed_offering_period'] ?? null,
-                'total_slt' => $validated['total_slt'],
+                'total_slt' => $validated['total_slt'] ?? null,
             ]);
             $version->creator()->associate($request->user());
             $version->microCredentialType()->associate($microCredentialType);
@@ -177,7 +179,7 @@ class ApplicationController extends Controller
         if ($isSubmitting) {
             if (($validated['proposal_status'] ?? null) === 'revision') {
                 $codlAdmins = User::query()
-                    ->where('role', 'codl_admin')
+                    ->whereIn('role', ['codl_admin', 'admin'])
                     ->get();
 
                 if ($codlAdmins->isNotEmpty()) {
@@ -207,7 +209,29 @@ class ApplicationController extends Controller
         $microCredentialType = $application->microCredentialType;
         $version = $application->versions->first();
 
-        return view('developer.applications.edit', compact('application', 'version', 'microCredentialType'));
+        // Pre-fill the form with the saved values (validation errors take priority).
+        if (! $request->session()->hasOldInput()) {
+            $request->session()->now('_old_input', $this->formData($version));
+        }
+
+        return view('developer.applications.create', compact('application', 'microCredentialType'));
+    }
+
+    private function formData(ApplicationVersion $version): array
+    {
+        $credentials = $version->credentialDetails;
+
+        return array_merge(
+            $version->umcModuleDetail?->toArray() ?? [],
+            $version->toArray(),
+            [
+                'effective_date' => $version->effective_date?->format('Y-m-d'),
+                'credential_types' => $credentials->pluck('credential_type')->all(),
+                'credential_achievement_level' => $credentials->contains('achievement_level', 'entire_micro_credential')
+                    ? 'entire_micro_credential'
+                    : $credentials->first()?->achievement_level,
+            ],
+        );
     }
 
     public function update(Request $request, Application $application): RedirectResponse
@@ -258,7 +282,7 @@ class ApplicationController extends Controller
             $followUpAction = $isMaterial ? ($validated['follow_up_action'] ?? null) : null;
 
             $version->update([
-                'version_number' => $versionNumber,
+                'version_number' => $version->version_number ?: $versionNumber,
                 'effective_date' => $validated['effective_date'] ?? null,
                 'change_summary' => $validated['change_summary'] ?? null,
                 'is_material_change' => $isMaterial,
@@ -270,20 +294,21 @@ class ApplicationController extends Controller
                 'follow_up_action_other' => ($isMaterial && $followUpAction === 'other')
                     ? ($validated['follow_up_action_other'] ?? null)
                     : null,
-                'proposal_status' => $validated['proposal_status'],
-                'title' => $validated['title'],
-                'faculty_or_ptj' => $validated['faculty_or_ptj'],
+                'proposal_status' => $validated['proposal_status'] ?? 'new',
+                'title' => $validated['title'] ?? null,
+                'faculty_or_ptj' => $validated['faculty_or_ptj'] ?? null,
                 'coordinator_name' => $validated['coordinator_name'] ?? null,
                 'discipline' => $validated['discipline'] ?? null,
-                'justification' => $validated['justification'],
+                'justification' => $validated['justification'] ?? null,
                 'need_evidence' => $validated['need_evidence'] ?? [],
+                'need_evidence_other' => in_array('other', $validated['need_evidence'] ?? [], true) ? ($validated['need_evidence_other'] ?? null) : null,
                 'added_value' => $validated['added_value'] ?? null,
                 'category_justification' => $validated['category_justification'] ?? null,
-                'target_group' => $validated['target_group'],
-                'delivery_mode' => $validated['delivery_mode'],
+                'target_group' => $validated['target_group'] ?? null,
+                'delivery_mode' => $validated['delivery_mode'] ?? null,
                 'delivery_language' => $validated['delivery_language'] ?? null,
                 'proposed_offering_period' => $validated['proposed_offering_period'] ?? null,
-                'total_slt' => $validated['total_slt'],
+                'total_slt' => $validated['total_slt'] ?? null,
             ]);
 
             $version->credentialDetails()->delete();
@@ -291,7 +316,7 @@ class ApplicationController extends Controller
 
             if ($isSubmitting) {
                 $application->update([
-                    'status' => 'submitted',
+                    'status' => 'pending_review',
                 ]);
             }
         });
@@ -299,7 +324,7 @@ class ApplicationController extends Controller
         if ($isSubmitting) {
             if (($validated['proposal_status'] ?? null) === 'revision') {
                 $codlAdmins = User::query()
-                    ->where('role', 'codl_admin')
+                    ->whereIn('role', ['codl_admin', 'admin'])
                     ->get();
 
                 if ($codlAdmins->isNotEmpty()) {
@@ -325,15 +350,25 @@ class ApplicationController extends Controller
             return back()->withErrors(['application' => 'Only draft applications can be submitted.']);
         }
 
-        $application->update([
-            'status' => 'submitted',
-        ]);
+        $latestVersion = $application->versions()->latest('id')
+            ->with(['credentialDetails', 'umcModuleDetail'])->firstOrFail();
 
-        $latestVersion = $application->versions()->latest('id')->first();
+        $code = $application->microCredentialType->code;
+        $validator = Validator::make($this->formData($latestVersion), $this->rules($code, true, $this->formData($latestVersion)));
+
+        if ($validator->fails()) {
+            return redirect()
+                ->route('developer.applications.edit', $application)
+                ->withErrors($validator);
+        }
+
+        $application->update([
+            'status' => 'pending_review',
+        ]);
 
         if ($latestVersion && $latestVersion->proposal_status === 'revision') {
             $codlAdmins = User::query()
-                ->where('role', 'codl_admin')
+                ->whereIn('role', ['codl_admin', 'admin'])
                 ->get();
 
             if ($codlAdmins->isNotEmpty()) {
@@ -375,81 +410,13 @@ class ApplicationController extends Controller
             ? ['learning_module', 'entire_micro_credential']
             : ['entire_micro_credential'];
 
-        $rules = [
-            // Basic Offering Information
-            'proposal_status' => ['required', 'in:new,revision'],
-            'title' => ['required', 'string', 'max:255'],
-            'faculty_or_ptj' => ['required', 'string', 'max:255'],
-            'coordinator_name' => ['nullable', 'string', 'max:255'],
-            'discipline' => ['nullable', 'string', 'max:255'],
-            'target_group' => ['required', 'string'],
-            'delivery_mode' => ['required', 'in:face_to_face,online,blended,other'],
-            'delivery_language' => ['nullable', 'string', 'max:100'],
-            'proposed_offering_period' => ['nullable', 'string', 'max:100'],
-            'total_slt' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
+        $isSubmit = $request->input('submit_action') === 'submit';
 
-            // Basis and Justification
-            'justification' => ['required', 'string'],
-            'need_evidence' => ['nullable', 'array'],
-            'need_evidence.*' => ['string', Rule::in([
-                'industry_analysis',
-                'participant_feedback',
-                'program_requirement',
-                'professional_standard',
-                'technology_change',
-            ])],
-            'added_value' => ['nullable', 'string'],
+        $validated = $request->validate($this->rules($code, $isSubmit, $request->all()));
 
-            // Category Justification
-            'category_justification' => ['nullable', 'string'],
-
-            // Credential and Recognition
-            'credential_types' => ['nullable', 'array'],
-            'credential_types.*' => ['string', Rule::in($allowedCredentialTypes)],
-            'credential_achievement_level' => ['nullable', Rule::in($allowedAchievementLevels)],
-
-            // Document Control and Changes
-            'version_number' => ['nullable', 'string', 'max:50'],
-            'effective_date' => ['nullable', 'date'],
-            'change_summary' => ['nullable', 'string'],
-            'is_material_change' => ['nullable', 'boolean'],
-            'affected_components' => ['nullable', 'array'],
-            'affected_components.*' => ['string', Rule::in([
-                'learning_outcomes',
-                'slt_credit',
-                'assessment',
-                'core_content',
-                'delivery_mode',
-                'qv_mqf',
-                'credential',
-                'other',
-            ])],
-            'affected_components_other' => ['nullable', 'string', 'max:255'],
-            'follow_up_action' => ['nullable', Rule::in([
-                'internal_review',
-                're_approval',
-                're_qv',
-                'other',
-            ])],
-            'follow_up_action_other' => ['nullable', 'string', 'max:255'],
-            'submit_action' => ['nullable', Rule::in(['draft', 'submit'])],
-        ];
-
-        // Additional Information for UMC: Modules (UMC only)
-        if ($isUmc) {
-            $rules = array_merge($rules, [
-                'parent_program' => ['required', 'string', 'max:255'],
-                'parent_course_code_name' => ['required', 'string', 'max:255'],
-                'program_accreditation_status' => ['required', 'string', 'max:255'],
-                'parent_course_credit' => ['required', 'numeric', 'gt:0', 'max:99'],
-                'parent_course_slt' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
-                'unbundling_model' => ['required', 'in:credit_based,topic_based,separate_learning_assessment'],
-                'module_count' => ['required', 'integer', 'min:1', 'max:50'],
-                'slt_alignment_confirmed' => ['accepted'],
-            ]);
+        if ($isSubmit && in_array('other', $validated['need_evidence'] ?? [], true) && blank($validated['need_evidence_other'] ?? null)) {
+            return back()->withErrors(['need_evidence_other' => 'Please describe the other evidence of need.'])->withInput();
         }
-
-        $validated = $request->validate($rules);
 
         $selectedCredentials = collect($validated['credential_types'] ?? [])
             ->unique()
@@ -462,6 +429,10 @@ class ApplicationController extends Controller
         $achievementLevel = $isUmc
             ? ($validated['credential_achievement_level'] ?? null)
             : 'entire_micro_credential';
+
+        if (! $isSubmit && blank($achievementLevel)) {
+            $achievementLevel = $selectedCredentials->contains('certificate') ? 'entire_micro_credential' : 'learning_module';
+        }
 
         if ($selectedCredentials->isNotEmpty() && blank($achievementLevel)) {
             return back()->withErrors([
@@ -483,11 +454,97 @@ class ApplicationController extends Controller
             }
         }
 
-        $versionNumber = filled($validated['version_number'] ?? null)
-            ? trim($validated['version_number'])
-            : $code . ' V1';
+        $versionNumber = $code . ' V1';
 
         return compact('validated', 'selectedCredentials', 'achievementLevel', 'versionNumber', 'isUmc');
+    }
+
+    private function rules(string $code, bool $isSubmit, array $data): array
+    {
+        $isUmc = $code === 'UMC';
+        $required = $isSubmit ? 'required' : 'nullable';
+        $allowedCredentialTypes = $isUmc ? ['digital_badge', 'certificate'] : ['digital_credential'];
+        $allowedAchievementLevels = $isUmc ? ['learning_module', 'entire_micro_credential'] : ['entire_micro_credential'];
+
+        $material = $isSubmit && ! empty($data['is_material_change']);
+        $needs = fn (string $field, string $value) => Rule::requiredIf($isSubmit && in_array($value, (array) ($data[$field] ?? []), true));
+
+        $rules = [
+            // Basic Offering Information
+            'proposal_status' => [$required, 'in:new,revision'],
+            'title' => [$required, 'string', 'max:255'],
+            'faculty_or_ptj' => [$required, 'string', 'max:255'],
+            'coordinator_name' => [$required, 'string', 'max:255'],
+            'discipline' => [$required, 'string', 'max:255'],
+            'target_group' => [$required, 'string'],
+            'delivery_mode' => [$required, 'in:face_to_face,online,blended,other'],
+            'delivery_language' => [$required, 'string', 'max:100'],
+            'proposed_offering_period' => [$required, 'string', 'max:100'],
+            'total_slt' => [$required, 'numeric', 'gt:0', 'max:999999.99', ...($isSubmit ? [$code === 'MCE' ? 'lt:40' : 'min:40'] : [])],
+
+            // Basis and Justification
+            'justification' => [$required, 'string'],
+            'need_evidence' => [$required, 'array'],
+            'need_evidence.*' => ['string', Rule::in([
+                'industry_analysis',
+                'participant_feedback',
+                'program_requirement',
+                'professional_standard',
+                'technology_change',
+                'other',
+            ])],
+            'need_evidence_other' => [$needs('need_evidence', 'other'), 'nullable', 'string', 'max:255'],
+            'added_value' => [$required, 'string'],
+
+            // Category Justification
+            'category_justification' => [$required, 'string'],
+
+            // Credential and Recognition
+            'credential_types' => [$required, 'array'],
+            'credential_types.*' => ['string', Rule::in($allowedCredentialTypes)],
+            'credential_achievement_level' => ['nullable', Rule::in($allowedAchievementLevels)],
+
+            // Document Control and Changes
+            'effective_date' => [$required, 'date'],
+            'change_summary' => [Rule::requiredIf($isSubmit && ($data['proposal_status'] ?? '') === 'revision'), 'nullable', 'string'],
+            'is_material_change' => ['nullable', 'boolean'],
+            'affected_components' => [Rule::requiredIf($material), 'nullable', 'array'],
+            'affected_components.*' => ['string', Rule::in([
+                'learning_outcomes',
+                'slt_credit',
+                'assessment',
+                'core_content',
+                'delivery_mode',
+                'qv_mqf',
+                'credential',
+                'other',
+            ])],
+            'affected_components_other' => [$needs('affected_components', 'other'), 'nullable', 'string', 'max:255'],
+            'follow_up_action' => [Rule::requiredIf($material), 'nullable', Rule::in([
+                'internal_review',
+                're_approval',
+                're_qv',
+                'other',
+            ])],
+            'follow_up_action_other' => [$needs('follow_up_action', 'other'), 'nullable', 'string', 'max:255'],
+            'submit_action' => ['nullable', Rule::in(['draft', 'submit'])],
+        ];
+
+        // Additional Information for UMC: Modules (UMC only)
+        if ($isUmc) {
+            $rules = array_merge($rules, [
+                'parent_program' => [$required, 'string', 'max:255'],
+                'parent_course_code_name' => [$required, 'string', 'max:255'],
+                'program_accreditation_status' => [$required, 'string', 'max:255'],
+                'parent_course_credit' => [$required, 'numeric', 'gt:0', 'max:99'],
+                'parent_course_slt' => [$required, 'numeric', 'gt:0', 'max:999999.99'],
+                'unbundling_model' => [$required, 'in:credit_based,topic_based,separate_learning_assessment'],
+                'module_count' => [$required, 'integer', 'min:1', 'max:50'],
+                'slt_alignment_confirmed' => [$isSubmit ? 'accepted' : 'nullable'],
+            ]);
+        }
+
+        return $rules;
     }
 
     private function syncCredentialsAndModules(
@@ -512,13 +569,13 @@ class ApplicationController extends Controller
             $version->umcModuleDetail()->updateOrCreate(
                 ['application_version_id' => $version->id],
                 [
-                    'parent_program' => $validated['parent_program'],
-                    'parent_course_code_name' => $validated['parent_course_code_name'],
-                    'program_accreditation_status' => $validated['program_accreditation_status'],
-                    'parent_course_credit' => $validated['parent_course_credit'],
-                    'parent_course_slt' => $validated['parent_course_slt'],
-                    'unbundling_model' => $validated['unbundling_model'],
-                    'module_count' => $validated['module_count'],
+                    'parent_program' => $validated['parent_program'] ?? null,
+                    'parent_course_code_name' => $validated['parent_course_code_name'] ?? null,
+                    'program_accreditation_status' => $validated['program_accreditation_status'] ?? null,
+                    'parent_course_credit' => $validated['parent_course_credit'] ?? null,
+                    'parent_course_slt' => $validated['parent_course_slt'] ?? null,
+                    'unbundling_model' => $validated['unbundling_model'] ?? null,
+                    'module_count' => $validated['module_count'] ?? null,
                     'slt_alignment_confirmed' => (bool) ($validated['slt_alignment_confirmed'] ?? false),
                 ]
             );

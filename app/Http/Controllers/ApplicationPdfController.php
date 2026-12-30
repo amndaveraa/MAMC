@@ -14,7 +14,7 @@ class ApplicationPdfController extends Controller
         $user = $request->user();
 
         abort_unless(
-            $user && ($user->isCodlAdmin() || $application->user_id === $user->id),
+            $user && (($user->isCodlAdmin() && $application->status !== 'draft') || $application->user_id === $user->id),
             403,
             'You are not authorized to download this document.'
         );

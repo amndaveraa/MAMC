@@ -177,4 +177,35 @@ document.addEventListener('DOMContentLoaded', function () {
        ===================================== */
     syncUmcCredentialRules();
     openSection('proposal');
+
+    const form = document.getElementById('proposalForm');
+    if (form?.dataset.readonly) {
+        form.querySelectorAll('input, select, textarea').forEach(function (field) {
+            field.disabled = true;
+        });
+    }
+});
+// Open the tab holding the first error, and warn before losing unsaved changes.
+window.addEventListener('load', function () {
+    const form = document.getElementById('proposalForm');
+    if (!form || form.dataset.readonly) return;
+
+    const fields = JSON.parse(form.dataset.errors || '[]').flatMap(function (key) {
+        const name = key.split('.')[0];
+        return Array.from(form.querySelectorAll('[name="' + name + '"], [name="' + name + '[]"]'));
+    });
+    fields.forEach(function (field) { field.classList.add('is-invalid'); });
+
+    const section = fields[0]?.closest('section');
+    if (section) {
+        document.querySelector('[data-open-section="' + section.id.replace('Section', '') + '"]')?.click();
+        setTimeout(function () { fields[0].scrollIntoView({ block: 'center' }); fields[0].focus(); }, 100);
+    }
+
+    let dirty = fields.length > 0;
+    form.addEventListener('input', function (event) { dirty = true; event.target.classList.remove('is-invalid'); });
+    form.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (event) {
+        if (dirty) { event.preventDefault(); event.returnValue = ''; }
+    });
 });

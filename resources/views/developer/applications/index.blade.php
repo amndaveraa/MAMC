@@ -54,11 +54,11 @@
             </a>
         </div>
         <div class="col-6 col-md-3 col-lg">
-            <a href="{{ route('developer.applications.index', ['status' => 'submitted']) }}" class="text-decoration-none">
+            <a href="{{ route('developer.applications.index', ['status' => 'pending_review']) }}" class="text-decoration-none">
                 <div class="card h-100 border-0 shadow-sm">
                     <div class="card-body">
                         <div class="text-muted small">Pending Review</div>
-                        <div class="h4 fw-bold text-warning mb-0">{{ $counts['submitted'] }}</div>
+                        <div class="h4 fw-bold text-warning mb-0">{{ $counts['pending_review'] }}</div>
                     </div>
                 </div>
             </a>
@@ -114,7 +114,7 @@
                     <select id="status" name="status" class="form-select">
                         <option value="">All Statuses</option>
                         <option value="draft" @selected($status === 'draft')>Draft</option>
-                        <option value="submitted" @selected($status === 'submitted')>Pending Review</option>
+                        <option value="submitted" @selected($status === 'pending_review')>Pending Review</option>
                         <option value="approved" @selected($status === 'approved')>Approved</option>
                         <option value="rejected" @selected($status === 'rejected')>Rejected</option>
                     </select>
@@ -154,7 +154,7 @@
                             $latestVersion = $app->versions->first();
                             $badgeClass = match ($app->status) {
                                 'draft' => 'bg-secondary',
-                                'submitted' => 'bg-warning text-dark',
+                                'pending_review' => 'bg-warning text-dark',
                                 'approved' => 'bg-success',
                                 'rejected' => 'bg-danger',
                                 default => 'bg-light text-dark',
@@ -176,7 +176,7 @@
                             </td>
                             <td>
                                 <span class="badge {{ $badgeClass }}">
-                                    {{ ucfirst($app->status) }}
+                                    {{ \Illuminate\Support\Str::headline($app->status) }}
                                 </span>
                             </td>
                             <td class="text-muted small text-nowrap">
@@ -188,6 +188,7 @@
                                    title="Download PDF">
                                     <i class="bi bi-file-earmark-pdf"></i>
                                 </a>
+                                <a href="{{ route('timeline', $app) }}" class="btn btn-sm btn-outline-secondary">Timeline</a>
 
                                 @if ($app->status === 'draft')
                                     <a href="{{ route('developer.applications.edit', $app) }}"

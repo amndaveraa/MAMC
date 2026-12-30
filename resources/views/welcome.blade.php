@@ -663,6 +663,16 @@
 
     </style>
 
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}">
+    <style>
+        /* Photo at 70% opacity, with the original colour showing through */
+        .hero { isolation: isolate; }
+        .hero .hero-photo { position: absolute; inset: 0; z-index: -1; opacity: .7; background: url("{{ asset('images/utem-background.jpg') }}") center / cover no-repeat; }
+        .hero h1, .hero p { text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+    </style>
+    <style>
+        #about p, #categories p, #categories li { text-align: justify; }
+    </style>
 </head>
 
 <body>
@@ -786,6 +796,7 @@
         ========================================= -->
 
         <section class="hero text-center">
+            <div class="hero-photo" aria-hidden="true"></div>
 
             <div class="container hero-content">
 
@@ -1262,234 +1273,6 @@
         </section>
 
         <!-- ========================================
-             CATEGORY COMPARISON TABLE
-        ========================================= -->
-
-        <section id="comparison" class="section-padding">
-
-            <div class="container">
-
-                <div class="text-center">
-
-                    <span class="section-label">
-                        Understanding the Differences
-                    </span>
-
-                    <h2 class="section-title mt-2">
-                        Micro-Credential Category Comparison
-                    </h2>
-
-                    <p class="section-subtitle">
-
-                        Compare the main characteristics of
-                        UMC, SAMC and MCE to understand the
-                        appropriate category for a proposed
-                        Micro-Credential.
-
-                    </p>
-
-                </div>
-
-                <div class="comparison-wrapper shadow-sm">
-
-                    <div class="table-responsive">
-
-                        <table class="table comparison-table">
-
-                            <thead>
-
-                                <tr>
-                                    <th scope="col">Criteria</th>
-                                    <th scope="col">UMC</th>
-                                    <th scope="col">SAMC</th>
-                                    <th scope="col">MCE</th>
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-
-                                <tr>
-
-                                    <th scope="row">Origin</th>
-
-                                    <td>
-                                        Credit-bearing academic course
-                                    </td>
-
-                                    <td>
-                                        Independent learning offering
-                                    </td>
-
-                                    <td>
-                                        Short-term independent learning
-                                    </td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Academic Programme Relationship
-                                    </th>
-
-                                    <td>
-                                        Official component of
-                                        the parent programme
-                                    </td>
-
-                                    <td>
-                                        Not an official programme component
-                                    </td>
-
-                                    <td>
-                                        No programme relationship required
-                                    </td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Student Learning Time (SLT)
-                                    </th>
-
-                                    <td>
-                                        Based on the unbundling
-                                        model and parent course
-                                    </td>
-
-                                    <td>At least 40 hours</td>
-
-                                    <td>Less than 40 hours</td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Academic Status
-                                    </th>
-
-                                    <td>
-                                        Related to a credit-bearing course
-                                    </td>
-
-                                    <td>
-                                        Subject to relevant recognition
-                                        and QV requirements
-                                    </td>
-
-                                    <td>Non-credit</td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Quality Assurance
-                                    </th>
-
-                                    <td>
-                                        Parent programme quality assurance
-                                    </td>
-
-                                    <td>
-                                        Quality assurance and
-                                        QV where applicable
-                                    </td>
-
-                                    <td>
-                                        UTeM internal quality assurance
-                                    </td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Quality Verification (QV)
-                                    </th>
-
-                                    <td>Not applicable</td>
-
-                                    <td>
-                                        Required when academic credit
-                                        and MQF level recognition
-                                        are sought
-                                    </td>
-
-                                    <td>Not applicable</td>
-
-                                </tr>
-
-                                <tr>
-
-                                    <th scope="row">
-                                        Academic Credit Potential
-                                    </th>
-
-                                    <td>
-                                        Subject to applicable requirements
-                                    </td>
-
-                                    <td>
-                                        Subject to QV and
-                                        applicable requirements
-                                    </td>
-
-                                    <td>No academic credit</td>
-
-                                </tr>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
-
-                <div class="information-note mt-4">
-
-                    <div class="d-flex gap-3">
-
-                        <i class="bi bi-info-circle-fill fs-5"></i>
-
-                        <div>
-
-                            <strong>Important Information</strong>
-
-                            <p class="mb-0 mt-1">
-
-                                Completion of a Micro-Credential
-                                does not automatically confer
-                                academic credit, MQF level
-                                recognition or eligibility for
-                                credit transfer. Recognition is
-                                subject to the relevant requirements
-                                and approval processes.
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <p class="text-muted small text-center mt-4">
-
-                    Reference: UTeM Micro-Credential Guidelines,
-                    Version 1.0, 18 September 2026.
-
-                </p>
-
-            </div>
-
-        </section>
-
-        <!-- ========================================
              APPLICATION PROCESS
         ========================================= -->
 
@@ -1835,6 +1618,13 @@
                         </li>
 
                         <li>
+                            <a href="https://codl.utem.edu.my/" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-building me-2"></i>
+                                CODL UTeM Official Website
+                            </a>
+                        </li>
+
+                        <li>
                             <a href="#about">
                                 About Micro-Credentials
                             </a>
@@ -1846,11 +1636,6 @@
                             </a>
                         </li>
 
-                        <li>
-                            <a href="#comparison">
-                                Category Comparison
-                            </a>
-                        </li>
 
                         <li>
                             <a href="#process">

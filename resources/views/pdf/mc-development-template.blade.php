@@ -1,10 +1,15 @@
+@php
+    /** @var \App\Models\Application $application */
+    /** @var \App\Models\ApplicationVersion|null $version */
+    /** @var bool $isUmc */
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Micro-Credential Development and Approval Template - {{ $application->application_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; line-height: 1.4; }
+        body { font-family: 'Times New Roman', Times, serif; font-size: 11px; color: #1f2937; line-height: 1.4; }
         h1 { font-size: 15px; margin: 0 0 4px 0; text-transform: uppercase; }
         h2 { font-size: 12px; margin: 14px 0 6px 0; background: #e5e7eb; padding: 4px 8px; border-left: 3px solid #1d4ed8; }
         .meta { font-size: 10px; color: #4b5563; margin-bottom: 12px; }
@@ -18,13 +23,12 @@
     <h1>Micro-Credential Development and Approval Template</h1>
     <div class="meta">
         Reference: <strong>{{ $application->application_number }}</strong> &nbsp;|&nbsp;
-        Category: <strong>{{ $application->microCredentialType?->code }}</strong> &nbsp;|&nbsp;
+        Category: <strong>{{ $application->microCredentialType?->code ?? '—' }}</strong> &nbsp;|&nbsp;
         Version: <strong>{{ $version?->version_number ?? '—' }}</strong> &nbsp;|&nbsp;
-        Status: <strong>{{ ucfirst($application->status) }}</strong>
+        Status: <strong>{{ \Illuminate\Support\Str::headline($application->status) }}</strong>
     </div>
 
-    <!-- A1 -->
-    <h2>A1. Basic Offering Information</h2>
+    <h2>Basic Offering Information</h2>
     <table>
         <tr>
             <th>Proposal Status</th>
@@ -68,40 +72,45 @@
         </tr>
     </table>
 
-    <!-- A2 & A3 -->
-    <h2>A2–A3. Basis, Justification &amp; Category Determination</h2>
+    <h2>Basis, Justification &amp; Category Determination</h2>
     <table>
         <tr>
-            <th>Need / Problem to Address (A2)</th>
-            <td>{{ $version?->justification ?? '—' }}</td>
+            <th>Need / Problem to Address</th>
+            <td style="text-align: justify;">{{ $version?->justification ?? '—' }}</td>
         </tr>
         <tr>
-            <th>Evidence of Need (A2)</th>
+            <th>Evidence of Need</th>
             <td>
-                {{ ! empty($version?->need_evidence)
-                    ? collect($version->need_evidence)->map(fn ($e) => ucwords(str_replace('_', ' ', $e)))->join(', ')
-                    : '—' }}
+                @php
+                    $evidenceList = ! empty($version?->need_evidence)
+                        ? collect($version->need_evidence)->map(
+                            fn ($e) => $e === 'other' && filled($version->need_evidence_other)
+                                ? 'Other: ' . $version->need_evidence_other
+                                : ucwords(str_replace('_', ' ', $e))
+                        )->join(', ')
+                        : '—';
+                @endphp
+                {{ $evidenceList }}
             </td>
         </tr>
         <tr>
-            <th>Added Value of Offering (A2)</th>
-            <td>{{ $version?->added_value ?: '—' }}</td>
+            <th>Added Value of Offering</th>
+            <td style="text-align: justify;">{{ $version?->added_value ?: '—' }}</td>
         </tr>
         <tr>
-            <th>Category Justification (A3)</th>
-            <td>{{ $version?->category_justification ?: '—' }}</td>
+            <th>Category Justification</th>
+            <td style="text-align: justify;">{{ $version?->category_justification ?: '—' }}</td>
         </tr>
     </table>
 
-    <!-- A7 -->
-    <h2>A7. Credential and Recognition</h2>
+    <h2>Credential and Recognition</h2>
     <table>
         <tr>
             <th>Credential Awarded &amp; Achievement Level</th>
             <td>
                 @forelse ($version?->credentialDetails ?? [] as $cred)
                     <div>
-                        <strong>{{ ucwords(str_replace('_', ' ', $cred->credential_type)) }}</strong>
+                        <strong>{{ $cred->credential_type === 'certificate' ? 'Certificate' : ucwords(str_replace('_', ' ', $cred->credential_type)) }}</strong>
                         — {{ ucwords(str_replace('_', ' ', $cred->achievement_level)) }}
                     </div>
                 @empty
@@ -111,10 +120,9 @@
         </tr>
     </table>
 
-    <!-- A4 (UMC only) -->
     @if ($isUmc && $version?->umcModuleDetail)
         @php $umc = $version->umcModuleDetail; @endphp
-        <h2>A4. Additional Information for UMC (Modules)</h2>
+        <h2>Additional Information for UMC (Modules)</h2>
         <table>
             <tr>
                 <th>Parent Program</th>
@@ -147,8 +155,7 @@
         </table>
     @endif
 
-    <!-- A9 -->
-    <h2>A9. Academic / Technical Review (CODL)</h2>
+    <h2>Academic / Technical Review (CODL)</h2>
     @if ($application->academicReviews->isNotEmpty())
         <table>
             <tr>
@@ -161,7 +168,7 @@
                 <tr>
                     <td>{{ $review->reviewer_name_position }}</td>
                     <td>{{ ucwords(str_replace('_', ' ', $review->decision)) }}</td>
-                    <td>{{ $review->review_date?->format('d M Y') }}</td>
+                    <td>{{ $review->review_date?->format('d M Y') ?? '—' }}</td>
                     <td>{{ $review->notes ?: '—' }}</td>
                 </tr>
             @endforeach
@@ -170,8 +177,7 @@
         <p style="margin: 4px 0 8px 0;">Pending CODL Academic / Technical Review.</p>
     @endif
 
-    <!-- A10 -->
-    <h2>A10. Document Control and Changes</h2>
+    <h2>Document Control and Changes</h2>
     <table>
         <tr>
             <th>Document Number / Version</th>
@@ -179,7 +185,7 @@
         </tr>
         <tr>
             <th>Effective Date</th>
-            <td>{{ $version?->effective_date?->format('d M Y') ?? '—' }}</td>
+            <td>{{ $version?->effective_date ? \Illuminate\Support\Carbon::parse($version->effective_date)->format('d M Y') : '—' }}</td>
         </tr>
         <tr>
             <th>Summary of Changes</th>
@@ -193,14 +199,25 @@
             <tr>
                 <th>Affected Components</th>
                 <td>
-                    {{ ! empty($version->affected_components)
-                        ? collect($version->affected_components)->map(fn ($c) => ucwords(str_replace('_', ' ', $c)))->join(', ')
-                        : '—' }}
+                    @php
+                        $affectedList = ! empty($version->affected_components)
+                            ? collect($version->affected_components)->map(
+                                fn ($c) => $c === 'other' && filled($version->affected_components_other)
+                                    ? 'Other: ' . $version->affected_components_other
+                                    : ucwords(str_replace('_', ' ', $c))
+                            )->join(', ')
+                            : '—';
+                    @endphp
+                    {{ $affectedList }}
                 </td>
             </tr>
             <tr>
                 <th>Follow-up Action</th>
-                <td>{{ ucwords(str_replace('_', ' ', $version->follow_up_action ?? '—')) }}</td>
+                <td>
+                    {{ $version->follow_up_action === 'other' && filled($version->follow_up_action_other)
+                        ? 'Other: ' . $version->follow_up_action_other
+                        : ucwords(str_replace('_', ' ', $version->follow_up_action ?? '—')) }}
+                </td>
             </tr>
         @endif
     </table>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+<a href="{{ route('evidence.index', $application) }}" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-paperclip"></i> Supporting documents</a>
 @php
     $isUmc = $application->microCredentialType?->code === 'UMC';
     $umcDetail = $version?->umcModuleDetail;
@@ -12,9 +13,13 @@
         <div>
             <h1 class="h3 mb-1">Review Application: {{ $application->application_number }}</h1>
             <p class="text-muted mb-0">
-                {{ $application->microCredentialType?->code }} &bull;
-                Version: <code>{{ $version?->version_number ?? '—' }}</code> &bull;
-                Status: <strong>{{ ucfirst($application->status) }}</strong>
+                <span class="d-inline-flex flex-wrap gap-2 mt-2">
+                    <span class="border rounded px-3 py-1 bg-white">{{ $application->microCredentialType?->code }}</span>
+                    <span class="border rounded px-3 py-1 bg-white">Version: <strong>{{ $version?->version_number ?? '—' }}</strong></span>
+                    <span class="border rounded px-3 py-1 bg-white">Status:
+                        <strong style="{{ $application->status === 'draft' ? 'color: #c2410c' : '' }}">{{ \Illuminate\Support\Str::headline($application->status) }}</strong>
+                    </span>
+                </span>
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
@@ -84,20 +89,20 @@
                         <dd class="col-sm-8">{{ $version?->target_group ?? '—' }}</dd>
 
                         <dt class="col-sm-4">Need / Problem</dt>
-                        <dd class="col-sm-8">{{ $version?->justification ?? '—' }}</dd>
+                        <dd class="col-sm-8 justify-text">{{ $version?->justification ?? '—' }}</dd>
 
                         <dt class="col-sm-4">Evidence of Need</dt>
                         <dd class="col-sm-8">
                             {{ ! empty($version?->need_evidence)
-                                ? collect($version->need_evidence)->map(fn ($e) => ucwords(str_replace('_', ' ', $e)))->join(', ')
+                                ? collect($version->need_evidence)->map(fn ($e) => $e === 'other' ? 'Other: ' . $version->need_evidence_other : ucwords(str_replace('_', ' ', $e)))->join(', ')
                                 : '—' }}
                         </dd>
 
                         <dt class="col-sm-4">Added Value</dt>
-                        <dd class="col-sm-8">{{ $version?->added_value ?: '—' }}</dd>
+                        <dd class="col-sm-8 justify-text">{{ $version?->added_value ?: '—' }}</dd>
 
                         <dt class="col-sm-4">Category Justification</dt>
-                        <dd class="col-sm-8">{{ $version?->category_justification ?: '—' }}</dd>
+                        <dd class="col-sm-8 justify-text">{{ $version?->category_justification ?: '—' }}</dd>
                     </dl>
                 </div>
             </div>
@@ -108,7 +113,7 @@
                 <div class="card-body">
                     @forelse ($credentials as $cred)
                         <div class="mb-2">
-                            <strong>{{ ucwords(str_replace('_', ' ', $cred->credential_type)) }}</strong>
+                            <strong>{{ $cred->credential_type === 'certificate' ? 'Certificate' : ucwords(str_replace('_', ' ', $cred->credential_type)) }}</strong>
                             &mdash;
                             <span class="text-muted">
                                 {{ ucwords(str_replace('_', ' ', $cred->achievement_level)) }}
@@ -264,7 +269,7 @@
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-check2-circle me-1"></i>Save Review Decision
+                            Save Review Decision
                         </button>
                     </form>
                 </div>

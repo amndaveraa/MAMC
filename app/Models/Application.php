@@ -43,4 +43,13 @@ class Application extends Model
     return $this->hasMany(
         AcademicReview::class)->latest('id');
     }
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $application) {
+            if ($application->wasChanged('status')) {
+                \App\Support\StatusLog::record($application, $application->versions()->latest('id')->value('id'), $application->getPrevious()['status'] ?? null, true);
+            }
+        });
+    }
 }

@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Developer\DashboardController as DeveloperDashboardController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Developer\ApplicationController;
 use App\Http\Controllers\Developer\LearningDesignController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\ApplicationPdfController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\EvidenceController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -22,7 +22,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         $user = auth()->user();
 
-        if ($user->isAdmin()) {
+        if ($user->isCodlAdmin()) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -33,13 +33,25 @@ Route::middleware('auth')->group(function () {
         abort(403, 'Unknown user role.');
     })->name('dashboard');
 
+    Route::get('/profile', [PageController::class, 'profile'])->name('profile');
+    Route::get('/history', [PageController::class, 'history'])->name('history');
+    Route::get('/reports', [PageController::class, 'reports'])->name('reports');
+
+    Route::get('/notifications', [PageController::class, 'notifications'])->name('notifications');
+    Route::get('/applications/{application}/timeline', [PageController::class, 'timeline'])->name('timeline');
+
+    Route::get('/applications/{application}/evidence', [EvidenceController::class, 'index'])->name('evidence.index');
+    Route::post('/applications/{application}/evidence', [EvidenceController::class, 'store'])->name('evidence.store');
+    Route::get('/applications/{application}/evidence/{file}', [EvidenceController::class, 'download'])->name('evidence.download');
+    Route::delete('/applications/{application}/evidence/{file}', [EvidenceController::class, 'destroy'])->name('evidence.destroy');
+
     // Developer routes
     Route::middleware('role:developer')
         ->prefix('developer')
         ->name('developer.')
         ->group(function () {
 
-            Route::get('/dashboard', [DeveloperDashboardController::class, 'index'])
+            Route::redirect('/dashboard', '/developer/applications')
                 ->name('dashboard');
 
             Route::prefix('applications')
@@ -67,7 +79,7 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
 
-            Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            Route::redirect('/dashboard', '/admin/reviews')
                 ->name('dashboard');
         });
 

@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [\App\Http\Middleware\EnsureUserIsActive::class, \App\Http\Middleware\TranslatePage::class]);
+
         $middleware->alias([
             'codl.admin' => EnsureCodlAdmin::class,
             'role' => EnsureRole::class,

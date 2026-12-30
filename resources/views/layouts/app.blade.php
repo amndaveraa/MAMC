@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="{{ asset('css/application-form.css') }}">
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}">
 </head>
 
 <body>

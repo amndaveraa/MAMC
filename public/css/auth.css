@@ -1,0 +1,104 @@
+/* Background: the UTeM photo under a blue tint */
+body {
+    margin: 0; min-height: 100vh; padding: 2rem 1rem; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, rgba(18, 43, 77, .88), rgba(33, 74, 133, .82)), url("../images/utem-background.jpg") center / cover fixed no-repeat;
+}
+
+/* One wide card with a 3D shadow */
+.auth-wrapper {
+    display: flex; width: 100%; max-width: 980px; min-height: 560px; background: #fff; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, .45), 0 12px 24px rgba(0, 0, 0, .3);
+}
+
+/* Left welcome panel with circles */
+.auth-brand-panel {
+    position: relative; isolation: isolate; flex: 0 0 47%; padding: 2.5rem 4rem 2rem 2.5rem; color: #fff;
+    display: flex; flex-direction: column; justify-content: flex-start;
+}
+.auth-brand-panel > .my-4 { margin-top: 2rem !important; }
+.auth-brand-panel::before, .auth-brand-panel::after, .auth-form-panel::after {
+    content: ""; position: absolute; border-radius: 50%; background: linear-gradient(160deg, #2a74c9, #0d3f7d);
+}
+.auth-brand-panel::before { z-index: -2; width: 940px; height: 940px; right: 0; top: calc(50% - 470px); }
+.auth-brand-panel::after { z-index: -1; width: 190px; height: 190px; right: -15px; bottom: 6px; box-shadow: 10px 10px 28px rgba(0, 0, 0, .28); }
+.auth-brand-badge { font-size: .75rem; font-weight: 700; letter-spacing: .06em; color: #e8c77e; }
+.auth-brand-title { font-size: 2rem; font-weight: 700; }
+.auth-brand-panel p.fs-5 { font-size: .95rem !important; }
+.auth-brand-accent { width: 48px; height: 3px; margin: 1rem 0; background: #e8c77e; }
+.auth-feature-list { list-style: none; padding: 0; margin: 0; font-size: .8rem; }
+.auth-feature-list li { display: flex; gap: .6rem; margin-bottom: .6rem; }
+
+/* Right form panel */
+.auth-form-panel { position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 3.5rem 3rem 2.5rem; font-size: .85rem; }
+.auth-form-panel::after { width: 170px; height: 170px; right: -65px; bottom: -55px; }
+.auth-top-bar { position: absolute; top: 1.25rem; right: 1.5rem; }
+.auth-form-card { width: 100%; position: relative; z-index: 1; }
+.auth-form-card h2 { font-size: 1.6rem; }
+.auth-form-card .form-label, .auth-form-card .form-text, .auth-form-card .small { font-size: .8rem; }
+.auth-form-card .form-control, .auth-form-card .btn { font-size: .85rem; padding-top: .6rem; padding-bottom: .6rem; }
+.auth-form-card .form-control { background-color: #f1f3f6; border-color: #f1f3f6; }
+.auth-form-card .form-control:focus { border-color: #214a85; box-shadow: 0 0 0 .2rem rgba(33, 74, 133, .14); }
+.auth-form-card .input-group .btn { background: #f1f3f6; border-color: #f1f3f6; color: #214a85; }
+.auth-form-card .btn-primary { background: #12477f; border-color: #12477f; font-weight: 600; }
+.auth-form-card .btn-primary:hover { background: #0c3560; border-color: #0c3560; }
+
+/* Icons inside the text fields */
+#name, #email, #password, #password_confirmation { padding-left: 2.5rem; background-repeat: no-repeat; background-position: .85rem center; background-size: 1rem; }
+#name { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23334155'%3E%3Ccircle cx='8' cy='4.5' r='3.5'/%3E%3Cpath d='M1 15c0-4 3-6 7-6s7 2 7 6z'/%3E%3C/svg%3E"); }
+#email { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23334155'%3E%3Cpath d='M1 3h14L8 8.5z'/%3E%3Cpath d='M1 5l7 5.5L15 5v8H1z'/%3E%3C/svg%3E"); }
+#password, #password_confirmation { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23334155'%3E%3Cpath d='M4 7V5a4 4 0 118 0v2h1v8H3V7zm2 0h4V5a2 2 0 10-4 0z'/%3E%3C/svg%3E"); }
+
+.auth-page-footer { position: fixed; left: 1rem; bottom: .75rem; color: #fff; font-size: .8rem; }
+
+@media (max-width: 767.98px) {
+    body { flex-direction: column; }
+    .auth-page-footer { position: static; margin: 1rem 0 3rem; text-align: center; }
+    .auth-wrapper { flex-direction: column; min-height: 0; }
+    .auth-brand-panel { flex: none; padding: 1.5rem; background: #12477f; }
+    .auth-brand-panel::before, .auth-brand-panel::after, .auth-feature-list { display: none; }
+    .auth-form-panel { padding: 1.5rem; }
+    .auth-top-bar { position: static; margin-bottom: 1rem; }
+}
+
+/* Ombre panel and circles */
+.auth-brand-panel::before, .auth-brand-panel::after, .auth-form-panel::after, .auth-wrapper::after {
+    background: linear-gradient(165deg, #3f95dc 0%, #1d5fae 45%, #0a2a5c 100%);
+}
+.auth-brand-panel::before { width: 720px; height: 720px; top: -190px; }
+
+/* Half circle at the bottom left, larger than the bottom-right one */
+.auth-wrapper { position: relative; }
+.auth-wrapper::after { content: ""; position: absolute; width: 270px; height: 270px; left: -35px; bottom: -140px; border-radius: 50%; }
+
+/* Welcome text centred in the blue panel */
+.auth-brand-panel { padding: 5rem 3rem 11rem 2rem; justify-content: center; text-align: center; }
+.auth-brand-panel > .my-4 { margin: 0 !important; }
+.auth-brand-accent { margin-left: auto; margin-right: auto; }
+.auth-feature-list { width: fit-content; margin: 0 auto; text-align: left; }
+
+/* Rounded boxes for the badge and Back to Home */
+.auth-brand-panel > div:first-child { position: absolute; top: 1.75rem; left: 2rem; }
+.auth-brand-badge { display: inline-block; padding: .4rem .9rem; border: 1px solid rgba(232, 199, 126, .6); border-radius: 999px; background: rgba(232, 199, 126, .18); }
+.auth-top-bar a { display: inline-block; padding: .4rem .9rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #f1f3f6; }
+.auth-top-bar a:hover { background: #e2e8f0; }
+
+@media (max-width: 767.98px) {
+    .auth-wrapper::after { display: none; }
+    .auth-brand-panel { padding: 1.5rem; background: linear-gradient(165deg, #1d5fae, #0a2a5c); }
+    .auth-brand-panel > div:first-child { position: static; margin-bottom: 1rem; }
+}
+
+/* Final layout: same card size and circle positions on Sign In and Create Account */
+@media (min-width: 768px) {
+    .auth-wrapper { min-height: 640px; }
+    /* Blue shape ends above the bottom, leaving a white area */
+    .auth-brand-panel::before { width: 800px; height: 840px; left: -340px; right: auto; top: -290px; }
+    /* Smaller dark circle */
+    .auth-brand-panel::after { width: 165px; height: 165px; left: 264px; right: auto; bottom: 80px; background: #14264a; }
+    /* Large bottom-left circle */
+    .auth-wrapper::after { width: 420px; height: 420px; left: -210px; bottom: -210px; }
+    /* Text higher up */
+    .auth-brand-panel { justify-content: flex-start; padding-top: 6rem; padding-bottom: 2rem; }
+}
+.auth-form-card .mb-3 { margin-bottom: .65rem !important; }
+.auth-form-card .mb-4 { margin-bottom: .9rem !important; }

@@ -3,11 +3,13 @@
 @section('content')
 @php
     $isUmc = $microCredentialType->code === 'UMC';
-    $oldCredentials = old('credential_types', $isUmc ? [] : ['digital_credential']);
+    $application = null;
+    $readOnly = false;
+    $oldCredentials = (array) old('credential_types', $isUmc ? [] : ['digital_credential']);
     $oldAchievement = old('credential_achievement_level', $isUmc ? '' : 'entire_micro_credential');
-    $selectedEvidence = old('need_evidence', []);
+    $selectedEvidence = (array) old('need_evidence', []);
     $isMaterial = (bool) old('is_material_change', false);
-    $affected = old('affected_components', []);
+    $affected = (array) old('affected_components', []);
 @endphp
 
 @push('styles')
@@ -66,12 +68,9 @@
     @endif
 
     <!-- Tab Navigation Bar -->
-    <nav class="mamc-tab-bar" id="applicationTabs" aria-label="Application sections">
+    <nav class="mamc-tab-bar" data-mc="{{ $microCredentialType->code }}" id="applicationTabs" aria-label="Application sections">
         <button type="button" class="mamc-tab-btn active" data-open-section="proposal" aria-current="step">
             Proposal
-        </button>
-        <button type="button" class="mamc-tab-btn" data-open-section="learning-design">
-            Learning Design
         </button>
         <button type="button" class="mamc-tab-btn" data-open-section="credential">
             Credential
@@ -89,6 +88,8 @@
     <form id="proposalForm"
           method="POST"
           action="{{ route('developer.applications.store', $microCredentialType->code) }}"
+          data-errors="{{ json_encode($errors->keys()) }}"
+          data-readonly=""
           novalidate>
         @csrf
 
@@ -157,7 +158,7 @@
 
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="coordinator_name">
-                        Coordinator / Academic Owner
+                        Coordinator / Academic Owner <span class="text-danger">*</span>
                     </label>
                     <input type="text"
                            class="form-control"
@@ -168,7 +169,7 @@
 
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="discipline">
-                        Field / Discipline
+                        Field / Discipline <span class="text-danger">*</span>
                     </label>
                     <input type="text"
                            class="form-control"
@@ -283,6 +284,7 @@
                             </div>
                         @endforeach
                     </div>
+                    <span class="form-text">Save as draft first to attach supporting documents.</span>
                 </div>
 
                 <div class="col-12">
@@ -312,16 +314,13 @@
                 <a href="{{ route('developer.applications.select-category') }}" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left me-2"></i>Back
                 </a>
-                <button type="button" class="btn btn-primary" data-open-section="learning-design">
-                    Continue to Learning Design <i class="bi bi-arrow-right ms-2"></i>
+                <button type="button" class="btn btn-primary" data-open-section="credential">
+                    Continue to Credential <i class="bi bi-arrow-right ms-2"></i>
                 </button>
             </div>
         </section>
 
-        <!-- SECTION 2: Learning Design -->
-        @include('developer.applications.sections.learning-design')
-
-        <!-- SECTION 3: Credential and Recognition -->
+        <!-- SECTION 2: Credential and Recognition -->
         <section id="credentialSection"
                  class="mamc-card application-form-card"
                  data-category="{{ $microCredentialType->code }}"
@@ -408,8 +407,8 @@
             </div>
 
             <div class="application-form-actions d-flex flex-wrap justify-content-between gap-2">
-                <button type="button" class="btn btn-outline-secondary" data-open-section="learning-design">
-                    <i class="bi bi-arrow-left me-2"></i>Back to Learning Design
+                <button type="button" class="btn btn-outline-secondary" data-open-section="proposal">
+                    <i class="bi bi-arrow-left me-2"></i>Back to Proposal
                 </button>
                 <button type="button"
                         class="btn btn-primary"
@@ -420,7 +419,7 @@
             </div>
         </section>
 
-        <!-- SECTION 4: Modules (UMC Only) -->
+        <!-- SECTION 3: Modules (UMC Only) -->
         @if ($isUmc)
             <section id="modulesSection" class="mamc-card application-form-card" hidden>
                 <div class="form-section-heading">
@@ -512,7 +511,7 @@
             </section>
         @endif
 
-        <!-- SECTION 5: Preview & Version Control -->
+        <!-- SECTION 4: Preview & Version Control -->
         <section id="previewSection" class="mamc-card application-form-card" hidden>
             <div class="form-section-heading">
                 <div>

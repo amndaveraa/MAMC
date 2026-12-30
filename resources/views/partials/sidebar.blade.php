@@ -1,10 +1,10 @@
 @php
     $user = auth()->user();
-    $isAdmin = $user->isAdmin();
+    $isAdmin = $user->isCodlAdmin();
 
     $dashboardRoute = $isAdmin
-        ? 'admin.dashboard'
-        : 'developer.dashboard';
+        ? 'admin.reviews.index'
+        : 'developer.applications.index';
 
     $portalName = $isAdmin
         ? 'CODL Admin Portal'
@@ -35,7 +35,7 @@
 
         <a href="{{ route($dashboardRoute) }}"
            class="sidebar-link
-           {{ request()->routeIs($dashboardRoute) ? 'active' : '' }}"
+           {{ request()->routeIs($dashboardRoute) && ! request('status') ? 'active' : '' }}"
            @if(request()->routeIs($dashboardRoute))
                aria-current="page"
            @endif>
@@ -46,112 +46,40 @@
         </a>
 
         @if ($isAdmin)
-
-            <div class="sidebar-section-title mt-4">
-                Application Management
-            </div>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
-                <i class="bi bi-folder2-open"></i>
-                <span>All Applications</span>
-
-            </button>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
+            <div class="sidebar-section-title mt-4">Application Management</div>
+            <a href="{{ route('admin.reviews.index', ['status' => 'pending_review']) }}" class="sidebar-link {{ request('status') === 'pending_review' ? 'active' : '' }}">
                 <i class="bi bi-hourglass-split"></i>
                 <span>Pending Review</span>
-
-            </button>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
-                <i class="bi bi-clipboard-check"></i>
-                <span>Academic Review</span>
-
-            </button>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
+            </a>
+<a href="{{ route('admin.reviews.index', ['status' => 'approved']) }}" class="sidebar-link {{ request('status') === 'approved' ? 'active' : '' }}">
                 <i class="bi bi-patch-check"></i>
-                <span>Approval Management</span>
-
-            </button>
-
-            <div class="sidebar-section-title mt-4">
-                Reports
-            </div>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
+                <span>Approved</span>
+            </a>
+<a href="{{ route('history') }}" class="sidebar-link {{ request()->routeIs('history') ? 'active' : '' }}">
+                <i class="bi bi-clipboard-check"></i>
+                <span>Review History</span>
+            </a>
+<a href="{{ route('reports') }}" class="sidebar-link {{ request()->routeIs('reports') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart"></i>
                 <span>Reports</span>
-
-            </button>
-
+            </a>
         @else
-
-            <div class="sidebar-section-title mt-4">
-                Applications
-            </div>
-
-            <a href="{{ route('developer.applications.select-category') }}"
-   class="sidebar-link
-   {{ request()->routeIs(
-       'developer.applications.select-category',
-       'developer.applications.create'
-   ) ? 'active' : '' }}">
-
-    <i class="bi bi-file-earmark-plus"></i>
-
-    <span>New Application</span>
-
-</a>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
-                <i class="bi bi-folder2-open"></i>
-                <span>My Applications</span>
-
-            </button>
-
-            <button type="button"
-                    class="sidebar-link disabled"
-                    disabled>
-
+            <div class="sidebar-section-title mt-4">Applications</div>
+            <a href="{{ route('developer.applications.select-category') }}" class="sidebar-link {{ request()->routeIs('developer.applications.select-category', 'developer.applications.create') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-plus"></i>
+                <span>New Application</span>
+            </a>
+<a href="{{ route('history') }}" class="sidebar-link {{ request()->routeIs('history') ? 'active' : '' }}">
                 <i class="bi bi-clock-history"></i>
                 <span>Application History</span>
-
-            </button>
-
+            </a>
         @endif
 
-        <div class="sidebar-section-title mt-4">
-            Account
-        </div>
-
-        <button type="button"
-                class="sidebar-link disabled"
-                disabled>
-
-            <i class="bi bi-person-circle"></i>
-            <span>My Profile</span>
-
-        </button>
-
+        <div class="sidebar-section-title mt-4">Account</div>
+        <a href="{{ route('profile') }}" class="sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i>
+                <span>My Profile</span>
+            </a>
     </nav>
 
     <div class="sidebar-footer">

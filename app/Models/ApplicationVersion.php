@@ -26,6 +26,7 @@ class ApplicationVersion extends Model
     'discipline',
     'justification',
     'need_evidence',
+    'need_evidence_other',
     'added_value',
     'category_justification',
     'target_group',
@@ -162,5 +163,13 @@ class ApplicationVersion extends Model
     public function umcModuleDetail(): HasOne
     {
         return $this->hasOne(UmcModuleDetail::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (self $version) {
+            $application = $version->application;
+            \App\Support\StatusLog::record($application, $version->id, null, $application->wasRecentlyCreated && $application->status === 'pending_review');
+        });
     }
 }

@@ -4,7 +4,7 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">CODL Academic / Technical Review Dashboard (A9)</h1>
+            <h1 class="h3 mb-1">Admin Dashboard</h1>
             <p class="text-muted mb-0">
                 Review submitted Micro-Credential proposals and track all applications.
             </p>
@@ -34,11 +34,11 @@
             </a>
         </div>
         <div class="col-6 col-md-3">
-            <a href="{{ route('admin.reviews.index', ['status' => 'submitted']) }}" class="text-decoration-none">
+            <a href="{{ route('admin.reviews.index', ['status' => 'pending_review']) }}" class="text-decoration-none">
                 <div class="card h-100 border-0 shadow-sm">
                     <div class="card-body">
                         <div class="text-muted small">Pending CODL Review</div>
-                        <div class="h4 fw-bold text-warning mb-0">{{ $counts['submitted'] }}</div>
+                        <div class="h4 fw-bold text-warning mb-0">{{ $counts['pending_review'] }}</div>
                     </div>
                 </div>
             </a>
@@ -94,7 +94,7 @@
                     <select id="status" name="status" class="form-select">
                         <option value="">All Statuses</option>
                         <option value="draft" @selected($statusFilter === 'draft')>Draft</option>
-                        <option value="submitted" @selected($statusFilter === 'submitted')>Pending Review</option>
+                        <option value="submitted" @selected($statusFilter === 'pending_review')>Pending Review</option>
                         <option value="approved" @selected($statusFilter === 'approved')>Approved</option>
                         <option value="rejected" @selected($statusFilter === 'rejected')>Rejected</option>
                     </select>
@@ -134,7 +134,7 @@
                             $latestVersion = $app->versions->first();
                             $badgeClass = match ($app->status) {
                                 'draft' => 'bg-secondary',
-                                'submitted' => 'bg-warning text-dark',
+                                'pending_review' => 'bg-warning text-dark',
                                 'approved' => 'bg-success',
                                 'rejected' => 'bg-danger',
                                 default => 'bg-light text-dark',
@@ -158,7 +158,7 @@
                             </td>
                             <td>
                                 <span class="badge {{ $badgeClass }}">
-                                    {{ ucfirst($app->status) }}
+                                    {{ \Illuminate\Support\Str::headline($app->status) }}
                                 </span>
                             </td>
                             <td class="text-muted small text-nowrap">
@@ -170,9 +170,10 @@
                                    title="Download PDF">
                                     <i class="bi bi-file-earmark-pdf"></i>
                                 </a>
+                                <a href="{{ route('timeline', $app) }}" class="btn btn-sm btn-outline-secondary">Timeline</a>
                                 <a href="{{ route('admin.reviews.show', $app) }}" class="btn btn-sm btn-primary">
                                     <i class="bi bi-clipboard-check me-1"></i>
-                                    {{ $app->status === 'submitted' ? 'Review' : 'View' }}
+                                    {{ $app->status === 'pending_review' ? 'Review' : 'View' }}
                                 </a>
                             </td>
                         </tr>

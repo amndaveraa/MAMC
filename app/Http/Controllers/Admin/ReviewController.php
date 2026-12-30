@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\ApplicationVersion;
 use App\Models\MicroCredentialType;
+use App\Models\UmcModuleDetail;
 use App\Notifications\ReviewDecisionNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,8 +24,8 @@ class ReviewController extends Controller
 
         // Dashboard counts all applications including pending and rejected
         $counts = [
-            'all' => Application::count(),
-            'submitted' => Application::where('status', 'submitted')->count(),
+            'all' => Application::where('status', '!=', 'draft')->count(),
+            'pending_review' => Application::where('status', 'pending_review')->count(),
             'approved' => Application::where('status', 'approved')->count(),
             'rejected' => Application::where('status', 'rejected')->count(),
         ];
@@ -34,6 +36,7 @@ class ReviewController extends Controller
             ->get();
 
         $applications = Application::query()
+            ->where('status', '!=', 'draft')
             ->with([
                 'user',
                 'microCredentialType',
@@ -70,6 +73,8 @@ class ReviewController extends Controller
 
     public function show(Application $application): View
     {
+        abort_if($application->status === 'draft', 404);
+
         $application->load([
             'user',
             'microCredentialType',
@@ -91,6 +96,10 @@ class ReviewController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
+        if ($application->status !== 'pending_review') {
+            return back()->withErrors(['application' => 'Only applications pending review can be reviewed.']);
+        }
+
         $newVersionNumber = null;
         $review = null;
 
@@ -104,6 +113,7 @@ class ReviewController extends Controller
             ]);
 
             if ($validated['decision'] === 'revise') {
+                /** @var ApplicationVersion|null $latestVersion */
                 $latestVersion = $application->versions()
                     ->with(['credentialDetails', 'umcModuleDetail'])
                     ->latest('id')
@@ -122,7 +132,7 @@ class ReviewController extends Controller
                     $newVersion->change_summary = $validated['notes'] ?? null;
                     $newVersion->save();
 
-                    // Clone A7 credential details
+                    // Clone credential details
                     foreach ($latestVersion->credentialDetails as $credential) {
                         $newVersion->credentialDetails()->create([
                             'credential_type' => $credential->credential_type,
@@ -130,9 +140,10 @@ class ReviewController extends Controller
                         ]);
                     }
 
-                    // Clone A4 UMC module details (if UMC)
-                    if ($latestVersion->umcModuleDetail) {
-                        $umcClone = $latestVersion->umcModuleDetail->replicate();
+                    // Clone UMC module details (if UMC)
+                    $umcDetail = $latestVersion->umcModuleDetail;
+                    if ($umcDetail instanceof UmcModuleDetail) {
+                        $umcClone = $umcDetail->replicate();
                         $umcClone->application_version_id = $newVersion->id;
                         $umcClone->save();
                     }
@@ -194,6 +205,7 @@ class ReviewController extends Controller
         $category = strtoupper((string) $request->query('category', ''));
 
         $applications = Application::query()
+            ->where('status', '!=', 'draft')
             ->with([
                 'user',
                 'microCredentialType',
@@ -255,7 +267,7 @@ class ReviewController extends Controller
                     $version?->version_number ?? '',
                     ucwords(str_replace('_', ' ', $version?->delivery_mode ?? '')),
                     $version?->total_slt ?? '',
-                    ucfirst($app->status),
+                    ucwords(str_replace('_', ' ', $app->status)),
                     $review ? ucwords(str_replace('_', ' ', $review->decision)) : 'Pending',
                     $review?->reviewer_name_position ?? '',
                     $review?->review_date?->format('Y-m-d') ?? '',

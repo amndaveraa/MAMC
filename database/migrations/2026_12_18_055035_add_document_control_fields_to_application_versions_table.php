@@ -8,13 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('application_versions', function (Blueprint $table) {
-            $table->date('effective_date')->nullable()->after('version_number');
-            $table->text('change_summary')->nullable()->after('effective_date');
-            $table->boolean('is_material_change')->default(false)->after('change_summary');
-            $table->json('affected_components')->nullable()->after('is_material_change');
-            $table->string('follow_up_action')->nullable()->after('affected_components');
-        });
+        // Intentionally empty: effective_date already exists, and the other
+        // columns are added safely by the 2026_12_23 migration.
     }
 
     public function down(): void

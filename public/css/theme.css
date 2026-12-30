@@ -1,0 +1,28 @@
+@font-face {
+    font-family: "Inter";
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Inter";
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Inter";
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+
+* { font-family: "Inter", Arial, sans-serif !important; }
+.justify-text { text-align: justify; white-space: pre-line; }
+#need_evidence_other ~ *, textarea { text-align: justify; }
+.mamc-tab-bar[data-mc] .mamc-tab-btn { color: var(--mc); border-color: var(--mc); }
+.mamc-tab-bar[data-mc] .mamc-tab-btn.active { background: var(--mc); color: #fff; }
+.mamc-tab-bar[data-mc] .mamc-tab-btn.active * { background-color: transparent; color: inherit; }
+.mamc-tab-bar[data-mc="UMC"] { --mc: #1d4ed8; }
+.mamc-tab-bar[data-mc="SAMC"] { --mc: #047857; }
+.mamc-tab-bar[data-mc="MCE"] { --mc: #c2410c; }
